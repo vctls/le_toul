@@ -243,6 +243,13 @@ function toHex(n: number) {
   return n.toString(16).toUpperCase().padStart(2, "0");
 }
 
+/**
+ * Write a color in "#rrggbb" form.
+ */
+function hexColor({ red, green, blue }: BuefyColor): string {
+  return "#" + [red, green, blue].map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+
 function colorToString(color: Color): string {
   // ASS color format is AABBGGRR for some reason, and alpha 0 is opaque
   return "&H" + color.map(toHex).reverse().join("");
@@ -1476,6 +1483,7 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
             );
           }),
         }));
+        const { primary, secondary } = styles[lineStyles[where.line]].options.color;
         scene.lines.push({
           voice,
           screen: where.screen,
@@ -1484,6 +1492,7 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
           fadeIn: line.fadeInDuration,
           fadeOut: line.fadeOutDuration,
           rows,
+          colors: { primary: hexColor(primary), secondary: hexColor(secondary) },
         });
       });
     }

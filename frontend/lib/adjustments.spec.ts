@@ -96,6 +96,36 @@ function assEvents(screens: LyricsScreen[]): string {
   return styled.scene.lines.map((_, i) => lineAssEvents(styled, i)).join("");
 }
 
+test("createStyledScene gives each line the colors of its voice's style", () => {
+  const screens = () =>
+    denormalizeTimestamps(compileLyricTimings(fromEvents(testLyrics, shortIntroTestEvents)), 60.0);
+  const blue = {
+    ...DEFAULT_OPTIONS,
+    color: { ...DEFAULT_OPTIONS.color, primary: BuefyColor.parse("#0000FF") },
+  };
+  const { scene } = createStyledScene([
+    {
+      voice: "a",
+      styleName: "A",
+      displayParams: DEFAULT_ASS_OPTIONS,
+      screens: screens(),
+      options: DEFAULT_OPTIONS,
+    },
+    {
+      voice: "b",
+      styleName: "B",
+      displayParams: DEFAULT_ASS_OPTIONS,
+      screens: screens(),
+      options: blue,
+    },
+  ]);
+
+  expect(new Set(scene.lines.map(({ voice }) => voice))).toEqual(new Set([0, 1]));
+  for (const { voice, colors } of scene.lines) {
+    expect(colors).toEqual({ primary: voice === 0 ? "#ff00ff" : "#0000ff", secondary: "#00ffff" });
+  }
+});
+
 test("addTitleScreen trims the title and artist, non-breaking spaces included", () => {
   const screens = denormalizeTimestamps(
     compileLyricTimings(fromEvents(testLyrics, shortIntroTestEvents)),

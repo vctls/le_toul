@@ -53,6 +53,9 @@ export interface SceneLine {
   fadeIn: number;
   fadeOut: number;
   rows: SceneRow[];
+  // The colors of the line's style, in "#rrggbb" form.
+  // The primary color is a syllable's color once it is sung, and the secondary color its color before.
+  colors: { primary: string; secondary: string };
 }
 
 export interface SceneSyllable {

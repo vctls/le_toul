@@ -5,7 +5,8 @@ in advanced mode, go to _Plugins_, then choose a file or paste the code.
 
 Plugins run in a sandbox ([QuickJS](https://bellard.org/quickjs/) in WebAssembly, in a worker). They can
 use the JavaScript language, but not the network, storage, the page, timers or the console. They receive
-the lyrics and timings, the position of each syllable, and the audio features they ask for.
+the lyrics and timings, the colors of each line, the position of each syllable, and the audio features they
+ask for.
 
 ```js
 import { color, defineEffect, featureAt, number } from "@/lib/effects";

@@ -32,6 +32,7 @@ function scene(
           fadeIn: 0,
           fadeOut: 0,
           rows: [],
+          colors: { primary: "#ff00ff", secondary: "#00ffff" },
           ...line,
         },
       ],
