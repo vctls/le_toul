@@ -12,10 +12,11 @@ const float FADE_IN = 0.25;
 const float FADE_OUT = 0.15;
 
 /**
- * Get the x of the bar's right edge at a time. The bar stays where it arrived.
+ * Get the x of the bar's right edge at a time.
+ * After it arrives, the bar keeps its speed and moves through the text as it fades out.
  */
 float rightEdgeAt(float t) {
-  return mix(a_path.x, a_path.y, clamp((t - a_path.z) / (a_path.w - a_path.z), 0.0, 1.0));
+  return mix(a_path.x, a_path.y, max((t - a_path.z) / (a_path.w - a_path.z), 0.0));
 }
 
 void main() {
