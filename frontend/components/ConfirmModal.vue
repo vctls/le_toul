@@ -5,6 +5,7 @@
     has-modal-card
     trap-focus
     ariaRole="dialog"
+    :ariaLabel="title"
     ariaModal
   >
     <div class="modal-card">
