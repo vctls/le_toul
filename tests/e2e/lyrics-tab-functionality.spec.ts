@@ -5,9 +5,10 @@ import {
   TabId,
   loadAndEnterLyrics,
   loadFixtureFile,
-  addUnderscoresToLyrics,
+  splitLyricsIntoWords,
   toggleMagicSlashes,
   expectLyricsText,
+  expectDialogRemoved,
   lyricsEditor,
   lyricsText,
   magicSlashesCheckbox,
@@ -39,7 +40,7 @@ test.describe("Lyrics Tab Functionality", () => {
     await setupTestEnvironment(page);
   });
 
-  test("Lyrics tab functionality - Add Underscore and Magic Slashes", async ({ page }) => {
+  test("Lyrics tab functionality - Auto-split into words and Magic Slashes", async ({ page }) => {
     await navigateToTab(page, TabId.LyricInput);
 
     // The fixture's words, typed without its markup.
@@ -47,7 +48,7 @@ test.describe("Lyrics Tab Functionality", () => {
     const underscored = fixture.replaceAll("/", "");
     await loadAndEnterLyrics(page, underscored.replaceAll("_", " "));
 
-    await addUnderscoresToLyrics(page);
+    await splitLyricsIntoWords(page);
     await expectLyricsText(page, underscored);
 
     // Magic Slashes is on by default.
@@ -66,7 +67,7 @@ test.describe("Lyrics Tab Functionality", () => {
 
     // With Magic Slashes off, a slash stays in the word it was typed into.
     await loadAndEnterLyrics(page, "Hello hello hello");
-    await addUnderscoresToLyrics(page);
+    await splitLyricsIntoWords(page);
     await expectLyricsText(page, "Hello_hello_hello");
 
     await toggleMagicSlashes(page, false);
@@ -80,22 +81,33 @@ test.describe("Lyrics Tab Functionality", () => {
     await expectLyricsText(page, "He/llo_hello_hello");
   });
 
-  test("Split Syllables detects the language, and asks for it when it can't", async ({ page }) => {
+  test("Auto-split pre-selects the detected language and a page size", async ({ page }) => {
     await navigateToTab(page, TabId.LyricInput);
-    const splitButton = page.getByRole("button", { name: "Split Syllables" });
+    const autoSplit = page.getByRole("button", { name: "Auto-split" });
+    const dialog = page.getByRole("dialog", { name: "Auto-split" });
+    const language = dialog.getByRole("combobox", { name: "Language" });
+    const split = dialog.getByRole("button", { name: "Split" });
 
     const fixture = await loadFixtureFile("lyrics.txt");
-    await loadAndEnterLyrics(page, fixture.replaceAll("/", "").replaceAll("_", " "));
-    await splitButton.click();
+    const words = fixture.replaceAll("/", "").replaceAll("_", " ");
+    await loadAndEnterLyrics(page, `${words}\n${words}`);
+    await autoSplit.click();
+    await expect(language).toHaveValue("en");
+    await expect(dialog.getByRole("combobox", { name: "Lines per page" })).toHaveValue("2");
+    await split.click();
     await expect
       .poll(() => lyricsText(page))
-      .toMatch(/^Went_out_last_night,_had_a_great_big_fight\n/);
+      .toMatch(/^Went_out_last_night,_had_a_great_big_fight\n[^\n]+\n\nI_/);
 
+    // No language is detected, so the first split only underscores the words.
     await loadAndEnterLyrics(page, "Surprise, tonight\nHell/o there");
-    await splitButton.click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("combobox", { name: "Language" }).selectOption("English");
-    await dialog.getByRole("button", { name: "Split" }).click();
+    await autoSplit.click();
+    await split.click();
+    await expectLyricsText(page, "Surprise,_tonight\nHell/o there");
+    await expectDialogRemoved(page, "Auto-split");
+    await autoSplit.click();
+    await language.selectOption("English");
+    await split.click();
     await expectLyricsText(page, "Sur/prise,_to/night\nHell/o there");
   });
 });

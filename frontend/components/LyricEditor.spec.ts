@@ -195,26 +195,23 @@ describe("LyricEditor", () => {
     expect(useLyricsStore().lyricText).toBe("hello_hello");
   });
 
-  it("undoes Add Underscores in one step", () => {
+  it("splits into words with no language and no page size", () => {
     const { editor } = mountEditor("one two three");
 
-    editor.vm.convertSpaces();
+    editor.vm.autoSplit(null, null);
     expect(useLyricsStore().lyricText).toBe("one_two_three");
-
-    useHistoryStore().undo();
-    expect(useLyricsStore().lyricText).toBe("one two three");
   });
 
-  it("undoes Split Syllables in one step, and keeps the cursor on its letter", () => {
-    const { editor, view } = mountEditor("surprise me");
-    view.dispatch({ selection: { anchor: 4 } });
+  it("undoes Auto-split in one step, and keeps the cursor on its letter", () => {
+    const { editor, view } = mountEditor("one\ntwo\nthree\nfour\nsurprise me");
+    view.dispatch({ selection: { anchor: "one\ntwo\nthree\nfour\nsurp".length } });
 
-    editor.vm.splitSyllables("en");
-    expect(useLyricsStore().lyricText).toBe("sur/prise_me");
-    expect(view.state.selection.main.head).toBe(5);
+    editor.vm.autoSplit("en", 2);
+    expect(useLyricsStore().lyricText).toBe("one\ntwo\n\nthree\nfour\nsur/prise_me");
+    expect(view.state.selection.main.head).toBe("one\ntwo\n\nthree\nfour\nsur/p".length);
 
     useHistoryStore().undo();
-    expect(useLyricsStore().lyricText).toBe("surprise me");
+    expect(useLyricsStore().lyricText).toBe("one\ntwo\nthree\nfour\nsurprise me");
   });
 
   it("undoes a replace-all in one step, and reports the timings it moves", async () => {

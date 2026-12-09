@@ -19,12 +19,8 @@ import {
   restoreScrollWhenShown,
 } from "@/lib/codeEditor";
 
-import {
-  getCurrentWord,
-  slashifiedPosition,
-  slashifyAllOccurences,
-  convertSpacesToUnderscores,
-} from "@/lib/lyrics";
+import { getCurrentWord, slashifiedPosition, slashifyAllOccurences } from "@/lib/lyrics";
+import { PageSize, pagedOffset, splitPages } from "@/lib/pageSplit";
 import { SplitLanguage, splitOffset, splitSyllables } from "@/lib/syllableSplit";
 
 type Selection = [number, number];
@@ -229,19 +225,18 @@ export default defineComponent({
         this.replace(newValue, "Magic slashes", [newCursor, newCursor]);
       }
     },
-    convertSpaces() {
-      const text = this.editor().state.doc.toString();
-      this.replace(convertSpacesToUnderscores(text), "Add underscores", this.selection());
-    },
     /**
-     * Split the lines without slashes into syllables by the rules of `language`.
+     * Split the lines without slashes into syllables by the rules of `language`, or into words
+     * when `language` is null. Then split the blocks of lines into pages near `pageSize` lines,
+     * unless `pageSize` is null.
      */
-    splitSyllables(language: SplitLanguage) {
+    autoSplit(language: SplitLanguage | null, pageSize: PageSize | null) {
       const text = this.editor().state.doc.toString();
       const split = splitSyllables(text, language);
+      const paged = pageSize === null ? split : splitPages(split, pageSize);
+      const moved = (offset: number) => pagedOffset(split, paged, splitOffset(text, split, offset));
       const [from, to] = this.selection();
-      const selection: Selection = [splitOffset(text, split, from), splitOffset(text, split, to)];
-      this.replace(split, "Split syllables", selection);
+      this.replace(paged, "Auto-split", [moved(from), moved(to)]);
     },
     toggleSearch() {
       const view = this.editor();

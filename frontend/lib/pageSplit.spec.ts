@@ -15,7 +15,9 @@ function pageLengths(text: string): number[] {
 }
 
 describe("splitPages", () => {
-  test("cuts a block of more than four lines into pages near the chosen size", () => {
+  test("cuts a block into pages near the chosen size", () => {
+    expect(pageLengths(splitPages(lines(4), 2))).toEqual([2, 2]);
+    expect(pageLengths(splitPages(lines(4), 3))).toEqual([4]);
     expect(pageLengths(splitPages(lines(6), 2))).toEqual([2, 2, 2]);
     expect(pageLengths(splitPages(lines(6), 4))).toEqual([3, 3]);
     expect(pageLengths(splitPages(lines(9), 4))).toEqual([3, 3, 3]);
@@ -27,10 +29,10 @@ describe("splitPages", () => {
     expect(pageLengths(splitPages(lines(7), 4))).toEqual([4, 3]);
   });
 
-  test("leaves a block of four lines or fewer whole, and keeps every page break", () => {
-    const text = `${lines(4)}\n\n${lines(3)}\n\n\n${lines(6)}`;
+  test("leaves a block of three lines or fewer whole, and keeps every page break", () => {
+    const text = `${lines(3)}\n\n${lines(2)}\n\n\n${lines(4)}`;
     expect(splitPages(text, 2)).toBe(
-      `${lines(4)}\n\n${lines(3)}\n\n\nline 1\nline 2\n\nline 3\nline 4\n\nline 5\nline 6`,
+      `${lines(3)}\n\n${lines(2)}\n\n\nline 1\nline 2\n\nline 3\nline 4`,
     );
   });
 
@@ -51,13 +53,13 @@ describe("splitPages", () => {
 });
 
 describe("suggestPageSize", () => {
-  test("suggests no size when no block holds more than four lines", () => {
-    expect(suggestPageSize(`${lines(4)}\n\n${lines(4)}`)).toBeNull();
+  test("suggests no size when every block holds fewer than four lines", () => {
+    expect(suggestPageSize(`${lines(3)}\n\n${lines(3)}`)).toBeNull();
   });
 
   test("suggests four lines for short lines, and two lines otherwise", () => {
-    const short = Array(5).fill("Short and sweet").join("\n");
-    const long = Array(5).fill("A rather longer line of made-up words").join("\n");
+    const short = Array(4).fill("Short and sweet").join("\n");
+    const long = Array(4).fill("A rather longer line of made-up words").join("\n");
     expect(suggestPageSize(short)).toBe(4);
     expect(suggestPageSize(long)).toBe(2);
   });

@@ -2,9 +2,6 @@ import { TAG_PATTERN } from "@/lib/voices";
 
 export type PageSize = 2 | 3 | 4;
 
-// A block of four lines stays whole, so that splitting the lyrics again keeps a page of four lines
-// made by hand.
-const MAX_WHOLE_BLOCK = 4;
 // Lyrics whose lines average this many letters or fewer get pages of four lines by default.
 const SHORT_LINE_LETTERS = 16;
 const SIZE_COST = 5;
@@ -87,14 +84,13 @@ function pageLengths(lyrics: string[], size: PageSize): number[] {
 }
 
 /**
- * Cut every block of more than four lyric lines into pages near `size` lines. Every page break
- * already in the text stays.
+ * Cut every block of lyric lines into pages near `size` lines. Every page break already in the text
+ * stays.
  */
 export function splitPages(text: string, size: PageSize): string {
   const lines = text.split("\n");
   const breaks = new Set<number>();
   for (const block of blocks(lines)) {
-    if (block.lyrics.length <= MAX_WHOLE_BLOCK) continue;
     let index = 0;
     for (const length of pageLengths(block.lyrics, size).slice(0, -1)) {
       index += length;
@@ -105,12 +101,12 @@ export function splitPages(text: string, size: PageSize): string {
 }
 
 /**
- * Suggest a page size for `splitPages`, or return null when no block holds more than four lyric
- * lines.
+ * Suggest a page size for `splitPages`, or return null when every block holds fewer than four lyric
+ * lines, too few to cut into pages of two lines or more.
  */
 export function suggestPageSize(text: string): PageSize | null {
   const found = blocks(text.split("\n"));
-  if (!found.some((block) => block.lyrics.length > MAX_WHOLE_BLOCK)) return null;
+  if (!found.some((block) => block.lyrics.length >= 4)) return null;
   const lyrics = found.flatMap((block) => block.lyrics);
   const letters = lyrics.reduce((sum, lyric) => sum + (lyric.match(/\p{L}/gu)?.length ?? 0), 0);
   return letters / lyrics.length <= SHORT_LINE_LETTERS ? 4 : 2;

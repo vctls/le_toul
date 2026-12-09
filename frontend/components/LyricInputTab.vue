@@ -89,16 +89,11 @@
         </div>
       </Teleport>
       <div class="level-item">
-        <viewport-tooltip position="is-right" label="Convert all spaces to underscores">
-          <b-button @click="convertSpaces">Add Underscores</b-button></viewport-tooltip
-        >
-      </div>
-      <div class="level-item">
         <viewport-tooltip
           position="is-right"
-          label="Split the words into syllables, in the lines without slashes"
+          label="Split the lines without slashes into words or syllables, and long blocks of lines into pages"
         >
-          <b-button @click="splitSyllables">Split Syllables</b-button></viewport-tooltip
+          <b-button @click="openAutoSplit">Auto-split</b-button></viewport-tooltip
         >
       </div>
       <div class="level-item">
@@ -147,17 +142,43 @@
       />
     </div>
     <confirm-modal
-      v-model="isChoosingLanguage"
-      title="Split Syllables"
+      v-model="isAutoSplitOpen"
+      title="Auto-split"
       confirm-label="Split"
-      @confirm="$refs.lyricEditor.splitSyllables(splitLanguage)"
+      @confirm="$refs.lyricEditor.autoSplit(splitLanguage, pageSize)"
     >
-      <p class="block">Which language are the lyrics in?</p>
-      <b-select v-model="splitLanguage" aria-label="Language">
-        <option value="en">English</option>
-        <option value="fr">French</option>
-        <option value="es">Spanish</option>
-      </b-select>
+      <p class="mb-4">
+        Auto-split adds underscores between words, and splits words into syllables if a language is
+        selected. Languages currently supported are English, French and Spanish.
+      </p>
+      <p class="mb-4">
+        Splits are approximate. You will still have to check them against the audio.
+      </p>
+      <p class="mb-4">
+        It can also add blank lines to cut long blocks into pages. Blocks that are already 3 lines
+        long or less stay unchanged.
+      </p>
+      <p class="mb-4">
+        <kbd>{{ undoShortcut }}</kbd> undoes the whole process.
+      </p>
+      <div class="field">
+        <label id="auto-split-language-label" class="label">Language</label>
+        <b-select v-model="splitLanguage" aria-labelledby="auto-split-language-label">
+          <option :value="null">None</option>
+          <option value="en">English</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+        </b-select>
+      </div>
+      <div class="field">
+        <label id="auto-split-page-size-label" class="label">Lines per page</label>
+        <b-select v-model="pageSize" aria-labelledby="auto-split-page-size-label">
+          <option :value="null">No split</option>
+          <option :value="2">2</option>
+          <option :value="3">3</option>
+          <option :value="4">4</option>
+        </b-select>
+      </div>
     </confirm-modal>
   </b-tab-item>
 </template>
@@ -180,6 +201,7 @@ import { formatDuration } from "@/lib/lyricsLookup";
 import { appName } from "@/constants";
 import { DRAWER_QUERY, useMediaQuery } from "@/lib/device";
 import { detectLanguage } from "@/lib/lyricLanguage";
+import { suggestPageSize } from "@/lib/pageSplit";
 
 // The preview column only shows when the editor keeps room for long lines beside it.
 const PREVIEW_MIN_WIDTH = 900;
@@ -236,8 +258,9 @@ export default defineComponent({
       songKey: 0,
       cursorOffset: 0,
       showsPreview: false,
-      isChoosingLanguage: false,
-      splitLanguage: "en",
+      isAutoSplitOpen: false,
+      splitLanguage: null,
+      pageSize: null,
       workspaceObserver: null,
       singleVoiceExample: "Hell/o_from_the_oth/er_side\nI_must_have_called_a_thou/sand_times",
       multiVoiceExample:
@@ -291,19 +314,13 @@ export default defineComponent({
     onLyricInput(newValue) {
       this.lyricText = newValue;
     },
-    convertSpaces(e) {
-      this.$refs.lyricEditor.convertSpaces();
-    },
     /**
-     * Split the lyrics into syllables, and ask for their language when it can't be detected.
+     * Open the Auto-split dialog with the detected language and the suggested page size.
      */
-    splitSyllables() {
-      const language = detectLanguage(this.lyricText);
-      if (language) {
-        this.$refs.lyricEditor.splitSyllables(language);
-      } else {
-        this.isChoosingLanguage = true;
-      }
+    openAutoSplit() {
+      this.splitLanguage = detectLanguage(this.lyricText);
+      this.pageSize = suggestPageSize(this.lyricText);
+      this.isAutoSplitOpen = true;
     },
   },
 });

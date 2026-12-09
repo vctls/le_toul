@@ -158,14 +158,28 @@ export async function setupBasicInputs(
 }
 
 /**
- * Adds underscores to lyrics (clicks the "Add Underscores" button)
+ * Split the lyrics into words with Auto-split, with no language and no page size.
  */
-export async function addUnderscoresToLyrics(page: Page): Promise<void> {
+export async function splitLyricsIntoWords(page: Page): Promise<void> {
   if (!(await page.locator(".lyric-input-tab").isVisible())) {
     await navigateToTab(page, TabId.LyricInput);
   }
 
-  await page.click("button:has-text('Add Underscores')");
+  await page.getByRole("button", { name: "Auto-split" }).click();
+  const dialog = page.getByRole("dialog", { name: "Auto-split" });
+  await dialog.getByRole("combobox", { name: "Language" }).selectOption("None");
+  await dialog.getByRole("combobox", { name: "Lines per page" }).selectOption("No split");
+  await dialog.getByRole("button", { name: "Split" }).click();
+  await expectDialogRemoved(page, "Auto-split");
+}
+
+/**
+ * Wait until the dialog named `name` has left the page. Buefy removes a closed modal a moment
+ * after hiding it, and a modal opened again before then shows the old fields, which no longer
+ * update.
+ */
+export async function expectDialogRemoved(page: Page, name: string): Promise<void> {
+  await expect(page.getByRole("dialog", { name, includeHidden: true })).toHaveCount(0);
 }
 
 /**
