@@ -56,6 +56,10 @@ export interface SceneLine {
   // The colors of the line's style, in "#rrggbb" form.
   // The primary color is a syllable's color once it is sung, and the secondary color its color before.
   colors: { primary: string; secondary: string };
+  // The width of the style's outline. It is 0 when the line has no outline.
+  outline: number;
+  // The offset of the style's shadow from the letters. x and y are 0 when the line has no shadow.
+  shadow: { x: number; y: number };
 }
 
 export interface SceneSyllable {

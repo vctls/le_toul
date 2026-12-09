@@ -96,11 +96,14 @@ function assEvents(screens: LyricsScreen[]): string {
   return styled.scene.lines.map((_, i) => lineAssEvents(styled, i)).join("");
 }
 
-test("createStyledScene gives each line the colors of its voice's style", () => {
+test("createStyledScene gives each line the colors, outline and shadow of its voice's style", () => {
   const screens = () =>
     denormalizeTimestamps(compileLyricTimings(fromEvents(testLyrics, shortIntroTestEvents)), 60.0);
   const blue = {
     ...DEFAULT_OPTIONS,
+    outlineWidth: 2,
+    shadowX: 1,
+    shadowY: -0.5,
     color: { ...DEFAULT_OPTIONS.color, primary: BuefyColor.parse("#0000FF") },
   };
   const { scene } = createStyledScene([
@@ -121,8 +124,10 @@ test("createStyledScene gives each line the colors of its voice's style", () => 
   ]);
 
   expect(new Set(scene.lines.map(({ voice }) => voice))).toEqual(new Set([0, 1]));
-  for (const { voice, colors } of scene.lines) {
+  for (const { voice, colors, outline, shadow } of scene.lines) {
     expect(colors).toEqual({ primary: voice === 0 ? "#ff00ff" : "#0000ff", secondary: "#00ffff" });
+    expect(outline).toBe(voice === 0 ? 1 : 2);
+    expect(shadow).toEqual(voice === 0 ? { x: 0, y: 0 } : { x: 1, y: -0.5 });
   }
 });
 

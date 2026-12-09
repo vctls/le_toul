@@ -1483,7 +1483,7 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
             );
           }),
         }));
-        const { primary, secondary } = styles[lineStyles[where.line]].options.color;
+        const { color, outlineWidth, shadowX, shadowY } = styles[lineStyles[where.line]].options;
         scene.lines.push({
           voice,
           screen: where.screen,
@@ -1492,7 +1492,9 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
           fadeIn: line.fadeInDuration,
           fadeOut: line.fadeOutDuration,
           rows,
-          colors: { primary: hexColor(primary), secondary: hexColor(secondary) },
+          colors: { primary: hexColor(color.primary), secondary: hexColor(color.secondary) },
+          outline: outlineWidth,
+          shadow: { x: shadowX, y: shadowY },
         });
       });
     }
