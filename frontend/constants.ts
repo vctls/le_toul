@@ -19,6 +19,25 @@ export function appName(): string {
   return meta?.content || "Le Toul";
 }
 
+/**
+ * Get the URL of the app's source code, from the SOURCE_URL setting.
+ */
+export function sourceUrl(): string {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="tuul-source-url"]');
+  return meta?.content || "https://github.com/vctls/le_toul";
+}
+
+/**
+ * Check whether `url` is a page on GitHub.
+ */
+export function isOnGitHub(url: string): boolean {
+  try {
+    return new URL(url).hostname === "github.com";
+  } catch {
+    return false;
+  }
+}
+
 export const LYRIC_MARKERS = {
   SEGMENT_START: 1,
   SEGMENT_END: 2,

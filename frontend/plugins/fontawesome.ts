@@ -45,6 +45,7 @@ import {
   faCompress,
   faShapes,
   faGripVertical,
+  faCode,
 } from "@fortawesome/free-solid-svg-icons";
 
 // Import from brands
@@ -95,6 +96,7 @@ library.add(
   faCompress,
   faShapes,
   faGripVertical,
+  faCode,
 
   // Brand icons
   faGithub,

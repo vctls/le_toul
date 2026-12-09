@@ -173,7 +173,7 @@
 import { defineComponent, h, ref } from "vue";
 import { persistJsonRef } from "@/lib/persistence";
 import { DRAWER_QUERY, useFullScreen, useMediaQuery } from "@/lib/device";
-import { DONATE_URL, appName } from "@/constants";
+import { DONATE_URL, appName, isOnGitHub, sourceUrl } from "@/constants";
 import HelpTab from "@/components/HelpTab.vue";
 import SongInfoTab from "@/components/SongInfoTab.vue";
 import LyricInputTab from "@/components/LyricInputTab.vue";
@@ -362,13 +362,23 @@ export default defineComponent({
           onClick: this.toggleFullScreen,
         });
       }
-      actions.push({
-        label: "GitHub",
-        tooltip: "View the source code on GitHub",
-        icon: "github",
-        pack: "fab",
-        href: "https://github.com/vctls/le_toul",
-      });
+      const source = sourceUrl();
+      actions.push(
+        isOnGitHub(source)
+          ? {
+              label: "GitHub",
+              tooltip: "View the source code on GitHub",
+              icon: "github",
+              pack: "fab",
+              href: source,
+            }
+          : {
+              label: "Source code",
+              tooltip: "View the source code",
+              icon: "code",
+              href: source,
+            },
+      );
       return actions;
     },
     navbarActions(): GlobalAction[] {

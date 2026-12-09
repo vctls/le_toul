@@ -18,8 +18,19 @@ from .names import cleaned
 logger = structlog.get_logger(__name__)
 
 SITE_URL = "https://lrclib.net"
+
+_NON_TOKEN_CHARS = re.compile(r"[^A-Za-z0-9!#$%&'*+.^_`|~-]")
+
+
+def _product_token(name: str) -> str:
+    """Return `name` as a User-Agent product token, such as TheTuul for The Tüül."""
+    # httpx raises on a header value that isn't ASCII.
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return _NON_TOKEN_CHARS.sub("", ascii_name) or "LeToul"
+
+
 # LRCLIB requires clients to give their name, version and a link.
-USER_AGENT = f"LeToul/{settings.APP_VERSION} (https://github.com/vctls/le_toul)"
+USER_AGENT = f"{_product_token(settings.APP_NAME)}/{settings.APP_VERSION} ({settings.SOURCE_URL})"
 
 # In seconds. A search tries each in turn, and takes the first that has a record.
 TOLERANCES = (2.0, 5.0, 10.0)
