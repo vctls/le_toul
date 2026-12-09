@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import path from "path";
 import {
+  enableAdvancedMode,
   getFixturePath,
   getFixturesDir,
   navigateToTab,
@@ -8,6 +9,7 @@ import {
   TabId,
   expectLyricsText,
   exactFieldFor,
+  openSettingsSection,
 } from "./utils";
 
 test.describe("Starting over", () => {
@@ -39,6 +41,24 @@ test.describe("Starting over", () => {
 
     await expect(page.locator(".modal-card")).toBeHidden();
     await expect(page.locator('[name="lyrics-file-upload"] .file-name')).toHaveText("lyrics.txt");
+  });
+
+  test("sets the highlight back to a sweep", async ({ page }) => {
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await enableAdvancedMode(page);
+    await navigateToTab(page, TabId.Submit);
+    await openSettingsSection(page, "Lyric Display");
+    const highlight = page.getByRole("combobox", { name: "Highlight" });
+    await highlight.selectOption({ label: "Instant" });
+
+    await page.getByRole("navigation").getByRole("button", { name: "Start Over" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
+
+    await expect(page).toHaveURL(/#song$/);
+    await page.reload();
+    await navigateToTab(page, TabId.Submit);
+    await openSettingsSection(page, "Lyric Display");
+    await expect(highlight).toHaveValue("sweep");
   });
 
   for (const resetsStyling of [false, true]) {

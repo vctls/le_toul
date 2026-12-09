@@ -148,8 +148,9 @@
       @confirm="startOver"
     >
       <p>
-        This will discard the current song, tracks, lyrics and timings. Uploaded font files and
-        settings will be kept. Save anything you want to keep first.
+        This will discard the current song, tracks, lyrics and timings, and set the highlight back
+        to a sweep. Uploaded font files and other settings will be kept. Save anything you want to
+        keep first.
       </p>
       <div class="mt-4">
         <b-checkbox v-model="resetsStylingOnStartOver">Also reset the fonts and colors</b-checkbox>
@@ -201,6 +202,7 @@ import { ThemePreference } from "@/lib/colorScheme";
 import { TabId, useTabRoute } from "@/lib/tabRoute";
 import { useHistoryStore } from "@/stores/history";
 import { HistoryEntry, TAB_LABELS, historyStepFor, historyTitle } from "@/lib/history";
+import { DEFAULT_HIGHLIGHT_MODE } from "@/lib/timing";
 
 // A navbar button, which the drawer shows with its label instead.
 interface GlobalAction {
@@ -544,6 +546,7 @@ export default defineComponent({
       this.historyStore.clear();
       this.lyricsLookupStore.reset();
       await this.mediaStore.clearSession();
+      this.settingsStore.videoOptions.highlightMode = DEFAULT_HIGHLIGHT_MODE;
       if (this.resetsStylingOnStartOver) {
         this.settingsStore.resetStyling();
       }
