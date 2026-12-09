@@ -83,8 +83,22 @@ describe("bars", () => {
     }
   });
 
+  it("wait for their line to be shown only until half a second before the line's first sung syllable", () => {
+    expect(bars(...scene([{ shownFrom: 4.6 }], [[{}, box(200)]]), SPEED)).toMatchObject([
+      { fromX: expect.closeTo(197 - SPEED * 0.5), appears: 4.5, arrives: 5 },
+    ]);
+  });
+
   it("are left out when they would be shown for less than half a second", () => {
-    expect(bars(...scene([{ shownFrom: 4.6 }], [[{}, box(200)]]), SPEED)).toEqual([]);
+    const singing = scene(
+      [{}, {}],
+      [
+        [{ start: 4, end: 4.6 }, box(200)],
+        [{ line: 1 }, box(200)],
+      ],
+    );
+
+    expect(bars(...singing, SPEED).map(({ arrives }) => arrives)).toEqual([4]);
     expect(bars(...scene([{}], [[{}, box(40)]]), SPEED)).toEqual([]);
   });
 

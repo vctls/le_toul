@@ -70,7 +70,8 @@ function voiceInks(scene: Scene, layout: Layout): Map<number, { top: number; bot
 /**
  * Get the bars of the lines. Each bar reaches its line's first sung syllable as the syllable starts.
  * A bar appears at the left edge of the canvas and moves at `speed`, in script units per second.
- * A bar appears later, and further right, when the line isn't shown yet or the voice is still singing.
+ * A bar appears later, and further right, when the voice is still singing.
+ * A bar also waits for its line to be shown, but only until `MIN_SHOWN` before the syllable starts.
  */
 export function bars(scene: Scene, layout: Layout, speed: number): Bar[] {
   const inks = voiceInks(scene, layout);
@@ -91,16 +92,20 @@ export function bars(scene: Scene, layout: Layout, speed: number): Bar[] {
         .filter((other) => other.kind === "sung" && other.voice === voice && other.start < arrives)
         .map(({ end }) => end),
     );
-    const earliest = Math.max(shownFrom, voiceEnd);
     const ink = inks.get(voice)!;
     const height = ink.bottom - ink.top;
     const width = WIDTH * height;
     const toX = layout.boxes[index]!.x0 - GAP * height;
-    const appears = Math.max(earliest, arrives - (toX - width) / speed);
-    if (arrives - appears < MIN_SHOWN) {
+    const shownFor = Math.min(
+      arrives - voiceEnd,
+      Math.max(arrives - shownFrom, MIN_SHOWN),
+      (toX - width) / speed,
+    );
+    if (shownFor < MIN_SHOWN) {
       return [];
     }
-    const fromX = toX - speed * (arrives - appears);
+    const appears = arrives - shownFor;
+    const fromX = toX - speed * shownFor;
     const y = rows[row].top + (ink.top + ink.bottom) / 2;
     return [{ fromX, toX, appears, arrives, y, width, height, color: colors.primary }];
   });
