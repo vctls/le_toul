@@ -205,6 +205,18 @@ describe("LyricEditor", () => {
     expect(useLyricsStore().lyricText).toBe("one two three");
   });
 
+  it("undoes Split Syllables in one step, and keeps the cursor on its letter", () => {
+    const { editor, view } = mountEditor("surprise me");
+    view.dispatch({ selection: { anchor: 4 } });
+
+    editor.vm.splitSyllables("en");
+    expect(useLyricsStore().lyricText).toBe("sur/prise_me");
+    expect(view.state.selection.main.head).toBe(5);
+
+    useHistoryStore().undo();
+    expect(useLyricsStore().lyricText).toBe("surprise me");
+  });
+
   it("undoes a replace-all in one step, and reports the timings it moves", async () => {
     const { view } = mountEditor("one_two_one_two");
     timeWords(1, 2, 3, 4);

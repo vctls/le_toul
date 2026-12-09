@@ -25,6 +25,7 @@ import {
   slashifyAllOccurences,
   convertSpacesToUnderscores,
 } from "@/lib/lyrics";
+import { SplitLanguage, splitOffset, splitSyllables } from "@/lib/syllableSplit";
 
 type Selection = [number, number];
 type LastStep = ReturnType<typeof useHistoryStore>["lastStep"];
@@ -231,6 +232,16 @@ export default defineComponent({
     convertSpaces() {
       const text = this.editor().state.doc.toString();
       this.replace(convertSpacesToUnderscores(text), "Add underscores", this.selection());
+    },
+    /**
+     * Split the lines without slashes into syllables by the rules of `language`.
+     */
+    splitSyllables(language: SplitLanguage) {
+      const text = this.editor().state.doc.toString();
+      const split = splitSyllables(text, language);
+      const [from, to] = this.selection();
+      const selection: Selection = [splitOffset(text, split, from), splitOffset(text, split, to)];
+      this.replace(split, "Split syllables", selection);
     },
     toggleSearch() {
       const view = this.editor();

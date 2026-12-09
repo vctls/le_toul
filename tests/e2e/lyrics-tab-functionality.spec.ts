@@ -9,6 +9,7 @@ import {
   toggleMagicSlashes,
   expectLyricsText,
   lyricsEditor,
+  lyricsText,
   magicSlashesCheckbox,
 } from "./utils";
 
@@ -77,5 +78,24 @@ test.describe("Lyrics Tab Functionality", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.type("/");
     await expectLyricsText(page, "He/llo_hello_hello");
+  });
+
+  test("Split Syllables detects the language, and asks for it when it can't", async ({ page }) => {
+    await navigateToTab(page, TabId.LyricInput);
+    const splitButton = page.getByRole("button", { name: "Split Syllables" });
+
+    const fixture = await loadFixtureFile("lyrics.txt");
+    await loadAndEnterLyrics(page, fixture.replaceAll("/", "").replaceAll("_", " "));
+    await splitButton.click();
+    await expect
+      .poll(() => lyricsText(page))
+      .toMatch(/^Went_out_last_night,_had_a_great_big_fight\n/);
+
+    await loadAndEnterLyrics(page, "Surprise, tonight\nHell/o there");
+    await splitButton.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox", { name: "Language" }).selectOption("English");
+    await dialog.getByRole("button", { name: "Split" }).click();
+    await expectLyricsText(page, "Sur/prise,_to/night\nHell/o there");
   });
 });

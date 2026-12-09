@@ -94,6 +94,14 @@
         >
       </div>
       <div class="level-item">
+        <viewport-tooltip
+          position="is-right"
+          label="Split the words into syllables, in the lines without slashes"
+        >
+          <b-button @click="splitSyllables">Split Syllables</b-button></viewport-tooltip
+        >
+      </div>
+      <div class="level-item">
         <viewport-tooltip position="is-right" :label="`Find and replace text (${findShortcut})`">
           <b-button
             :type="isSearchOpen ? 'is-primary' : ''"
@@ -138,6 +146,19 @@
         :cursor-offset="cursorOffset"
       />
     </div>
+    <confirm-modal
+      v-model="isChoosingLanguage"
+      title="Split Syllables"
+      confirm-label="Split"
+      @confirm="$refs.lyricEditor.splitSyllables(splitLanguage)"
+    >
+      <p class="block">Which language are the lyrics in?</p>
+      <b-select v-model="splitLanguage" aria-label="Language">
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="es">Spanish</option>
+      </b-select>
+    </confirm-modal>
   </b-tab-item>
 </template>
 
@@ -145,6 +166,7 @@
 import { defineComponent } from "vue";
 import { storeToRefs } from "pinia";
 import { useLyricsStore } from "@/stores/lyrics";
+import ConfirmModal from "@/components/ConfirmModal.vue";
 import LyricEditor from "@/components/LyricEditor.vue";
 import LyricsPreview from "@/components/LyricsPreview.vue";
 import HelpSection from "@/components/HelpSection.vue";
@@ -157,6 +179,7 @@ import { useLyricsLookupStore } from "@/stores/lyricsLookup";
 import { formatDuration } from "@/lib/lyricsLookup";
 import { appName } from "@/constants";
 import { DRAWER_QUERY, useMediaQuery } from "@/lib/device";
+import { detectLanguage } from "@/lib/lyricLanguage";
 
 // The preview column only shows when the editor keeps room for long lines beside it.
 const PREVIEW_MIN_WIDTH = 900;
@@ -173,6 +196,7 @@ function describeMatch(match) {
 
 export default defineComponent({
   components: {
+    ConfirmModal,
     HelpSection,
     LyricEditor,
     LyricsPreview,
@@ -212,6 +236,8 @@ export default defineComponent({
       songKey: 0,
       cursorOffset: 0,
       showsPreview: false,
+      isChoosingLanguage: false,
+      splitLanguage: "en",
       workspaceObserver: null,
       singleVoiceExample: "Hell/o_from_the_oth/er_side\nI_must_have_called_a_thou/sand_times",
       multiVoiceExample:
@@ -267,6 +293,17 @@ export default defineComponent({
     },
     convertSpaces(e) {
       this.$refs.lyricEditor.convertSpaces();
+    },
+    /**
+     * Split the lyrics into syllables, and ask for their language when it can't be detected.
+     */
+    splitSyllables() {
+      const language = detectLanguage(this.lyricText);
+      if (language) {
+        this.$refs.lyricEditor.splitSyllables(language);
+      } else {
+        this.isChoosingLanguage = true;
+      }
     },
   },
 });
