@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Box, Layout, resolveOptions, Scene, SceneLine, SceneSyllable } from "@/lib/effects";
-import effect, { bars } from "./index";
+import effect, { BarSettings, bars } from "./index";
 
 // 25% of the canvas's width in a second.
 const SPEED = 128;
-const NO_GAP = 0;
+const SETTINGS: BarSettings = { speed: SPEED, countInGap: 0, height: 1, offset: 0 };
 
 const box = (x0: number, y0 = 100, y1 = 120): Box => ({ x0, y0, x1: x0 + 30, y1 });
 
@@ -50,7 +50,7 @@ describe("bars", () => {
       ],
     );
 
-    expect(bars(s, layout, SPEED, NO_GAP)).toEqual([
+    expect(bars(s, layout, SETTINGS)).toEqual([
       {
         fromX: 3,
         toX: 197,
@@ -76,7 +76,7 @@ describe("bars", () => {
     const hidden = scene([{ shownFrom: 4.2 }], [[{}, box(200)]]);
 
     for (const [s, layout] of [singing, hidden]) {
-      expect(bars(s, layout, SPEED, NO_GAP).at(-1)).toMatchObject({
+      expect(bars(s, layout, SETTINGS).at(-1)).toMatchObject({
         fromX: expect.closeTo(197 - SPEED * 0.8),
         appears: 4.2,
         arrives: 5,
@@ -85,7 +85,7 @@ describe("bars", () => {
   });
 
   it("wait for their line to be shown only until half a second before the line's first sung syllable", () => {
-    expect(bars(...scene([{ shownFrom: 4.6 }], [[{}, box(200)]]), SPEED, NO_GAP)).toMatchObject([
+    expect(bars(...scene([{ shownFrom: 4.6 }], [[{}, box(200)]]), SETTINGS)).toMatchObject([
       { fromX: expect.closeTo(197 - SPEED * 0.5), appears: 4.5, arrives: 5 },
     ]);
   });
@@ -99,8 +99,8 @@ describe("bars", () => {
       ],
     );
 
-    expect(bars(...singing, SPEED, NO_GAP).map(({ arrives }) => arrives)).toEqual([4]);
-    expect(bars(...scene([{}], [[{}, box(40)]]), SPEED, NO_GAP)).toEqual([]);
+    expect(bars(...singing, SETTINGS).map(({ arrives }) => arrives)).toEqual([4]);
+    expect(bars(...scene([{}], [[{}, box(40)]]), SETTINGS)).toEqual([]);
   });
 
   it("are left out when the line starts no more than the count-in gap after the voice last sang or the video started", () => {
@@ -113,7 +113,9 @@ describe("bars", () => {
       ],
     );
 
-    expect(bars(s, layout, SPEED, 3).map(({ arrives }) => arrives)).toEqual([9.5]);
+    expect(bars(s, layout, { ...SETTINGS, countInGap: 3 }).map(({ arrives }) => arrives)).toEqual([
+      9.5,
+    ]);
   });
 
   it("have the height of the voice's usual row", () => {
@@ -126,10 +128,18 @@ describe("bars", () => {
       ],
     );
 
-    expect(bars(s, layout, SPEED, NO_GAP).map(({ y, height }) => [y, height])).toEqual([
+    expect(bars(s, layout, SETTINGS).map(({ y, height }) => [y, height])).toEqual([
       [110, 20],
       [110, 20],
       [110, 20],
+    ]);
+  });
+
+  it("get their height and vertical offset as shares of the height of the voice's usual row", () => {
+    const [s, layout] = scene([{}], [[{}, box(200)]]);
+
+    expect(bars(s, layout, { ...SETTINGS, height: 0.5, offset: -0.25 })).toMatchObject([
+      { toX: 197, y: 105, width: 3, height: 10 },
     ]);
   });
 });

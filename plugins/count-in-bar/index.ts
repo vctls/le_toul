@@ -5,7 +5,8 @@ import barVertex from "./bar.vert?raw";
 // A line gets no bar when the bar would be shown for less than this, in seconds.
 const MIN_SHOWN = 0.5;
 
-// The bar's width, and its distance from the line when it arrives, as shares of its height.
+// The bar's width, and its distance from the line when it arrives,
+// as shares of the height of the voice's usual ink.
 const WIDTH = 0.15;
 const GAP = 0.15;
 
@@ -22,6 +23,17 @@ export interface Bar {
   height: number;
   // The primary color of the line, in "#rrggbb" form.
   color: string;
+}
+
+export interface BarSettings {
+  // The speed is in script units per second.
+  speed: number;
+  // The count-in gap is in seconds.
+  countInGap: number;
+  // The bar's height, and the distance from the middle of the ink down to the bar's middle,
+  // as shares of the height of the voice's usual ink. A negative offset moves the bar up.
+  height: number;
+  offset: number;
 }
 
 /**
@@ -69,13 +81,17 @@ function voiceInks(scene: Scene, layout: Layout): Map<number, { top: number; bot
 
 /**
  * Get the bars of the lines. Each bar reaches its line's first sung syllable as the syllable starts.
- * A line gets a bar only when the syllable starts more than `gap` seconds after the voice last sang,
+ * A line gets a bar only when the syllable starts more than `countInGap` after the voice last sang,
  * or after the video starts.
- * A bar appears at the left edge of the canvas and moves at `speed`, in script units per second.
+ * A bar appears at the left edge of the canvas and moves at `speed`.
  * A bar appears later, and further right, when the voice is still singing.
  * A bar also waits for its line to be shown, but only until `MIN_SHOWN` before the syllable starts.
  */
-export function bars(scene: Scene, layout: Layout, speed: number, gap: number): Bar[] {
+export function bars(
+  scene: Scene,
+  layout: Layout,
+  { speed, countInGap, height, offset }: BarSettings,
+): Bar[] {
   const inks = voiceInks(scene, layout);
   const firstSung = new Map<number, number>();
   scene.syllables.forEach(({ kind, line }, index) => {
@@ -95,13 +111,13 @@ export function bars(scene: Scene, layout: Layout, speed: number, gap: number): 
         .filter((other) => other.kind === "sung" && other.voice === voice && other.start < arrives)
         .map(({ end }) => end),
     );
-    if (arrives - voiceEnd <= gap) {
+    if (arrives - voiceEnd <= countInGap) {
       return [];
     }
     const ink = inks.get(voice)!;
-    const height = ink.bottom - ink.top;
-    const width = WIDTH * height;
-    const toX = layout.boxes[index]!.x0 - GAP * height;
+    const inkHeight = ink.bottom - ink.top;
+    const width = WIDTH * inkHeight;
+    const toX = layout.boxes[index]!.x0 - GAP * inkHeight;
     const shownFor = Math.min(
       arrives - voiceEnd,
       Math.max(arrives - shownFrom, MIN_SHOWN),
@@ -112,8 +128,19 @@ export function bars(scene: Scene, layout: Layout, speed: number, gap: number): 
     }
     const appears = arrives - shownFor;
     const fromX = toX - speed * shownFor;
-    const y = rows[row].top + (ink.top + ink.bottom) / 2;
-    return [{ fromX, toX, appears, arrives, y, width, height, color: colors.primary }];
+    const y = rows[row].top + (ink.top + ink.bottom) / 2 + offset * inkHeight;
+    return [
+      {
+        fromX,
+        toX,
+        appears,
+        arrives,
+        y,
+        width,
+        height: height * inkHeight,
+        color: colors.primary,
+      },
+    ];
   });
 }
 
@@ -148,7 +175,7 @@ export default defineEffect({
   description:
     "After a gap in the singing, a bar slides in from the left edge of the screen and reaches the next line as the line's first syllable is sung. It has the line's primary color.",
   options: {
-    gap: number({
+    countInGap: number({
       label: "Count-In Gap",
       help: "Add a bar when a line starts more than this many seconds after the line's voice last sang. The count-in marks use a separate Count-In Gap setting.",
       min: 0.5,
@@ -172,12 +199,35 @@ export default defineEffect({
       step: 5,
       default: 10,
     }),
+    height: number({
+      label: "Height",
+      help: "The bar's height, as a share of the usual height of the letters, in percent.",
+      min: 10,
+      max: 200,
+      step: 5,
+      default: 100,
+    }),
+    offset: number({
+      label: "Vertical Offset",
+      help: "How far the bar's middle is below the middle of the letters, as a share of the letters' usual height, in percent. A negative offset moves the bar up.",
+      min: -100,
+      max: 100,
+      step: 5,
+      default: 0,
+    }),
   },
   shaders: { overlay: { vertex: barVertex, fragment: barFragment } },
   prepare: ({ scene, layout, options }) => {
     const speed = (options.speed / 100) * scene.canvas.width;
     return {
-      bars: barInstances(bars(scene, layout, speed, options.gap)),
+      bars: barInstances(
+        bars(scene, layout, {
+          speed,
+          countInGap: options.countInGap,
+          height: options.height / 100,
+          offset: options.offset / 100,
+        }),
+      ),
       trail: ((options.trail / 100) * scene.canvas.width) / speed,
     };
   },
