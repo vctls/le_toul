@@ -638,10 +638,21 @@ function writeMarkup(body: string, plain: string, starts: Set<number>): string {
 }
 
 /**
- * Split every line of the lyrics into syllables by the rules of `lang`. A line holding a `/`
- * keeps its markup.
+ * Return the offsets where the line's words start, other than its first word.
  */
-export function splitSyllables(text: string, lang: SplitLanguage): string {
+function wordStarts(line: string): Set<number> {
+  return new Set(
+    tokens(line)
+      .slice(1)
+      .map(([start]) => start),
+  );
+}
+
+/**
+ * Split every line of the lyrics into syllables by the rules of `lang`, or into words when `lang`
+ * is null. A line holding a `/` keeps its markup.
+ */
+export function splitSyllables(text: string, lang: SplitLanguage | null): string {
   const lines = text.split("\n");
   const colloquial = lang === "fr" && isColloquial(lines);
   return lines
@@ -650,7 +661,8 @@ export function splitSyllables(text: string, lang: SplitLanguage): string {
       const body = line.slice(tag.length);
       if (body.includes("/") || plainLyric(line) === null) return line;
       const plain = body.replace(/[_|]/g, " ");
-      return tag + writeMarkup(body, plain, segmentStarts(plain, lang, colloquial));
+      const starts = lang === null ? wordStarts(plain) : segmentStarts(plain, lang, colloquial);
+      return tag + writeMarkup(body, plain, starts);
     })
     .join("\n");
 }

@@ -50,6 +50,12 @@ describe("splitSyllables", () => {
   test("reads an underscore as a space and keeps a line break where it is", () => {
     expect(splitSyllables("Went_out to|surprise", "en")).toBe("Went_out_to|sur/prise");
   });
+
+  test("splits into words with no language, keeping a mark of punctuation with its word", () => {
+    expect(splitSyllables("Off we go again !\n« Bonjour » there\nHell/o there", null)).toBe(
+      "Off_we_go_again !\n« Bonjour »_there\nHell/o there",
+    );
+  });
 });
 
 test("splitOffset follows an offset past the inserted slashes", () => {
