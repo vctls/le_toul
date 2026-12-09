@@ -144,12 +144,16 @@ test.describe("Tap mode", () => {
     await page.getByRole("button", { name: "Timing buttons", exact: true }).click();
     const buttons = page.getByRole("group", { name: "Timing buttons" });
     await buttons.scrollIntoViewIfNeeded();
+    // A locator click waits for the button to be stable before pressing it, which can land the
+    // tap past TAP_TOLERANCE on a slow runner.
+    const box = (await buttons.getByRole("button", { name: /^Start/ }).boundingBox())!;
+    const tapStart = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 
     await buttons.getByRole("button", { name: "Play" }).click();
     await waitForPlayback(page, 0.5);
-    await buttons.getByRole("button", { name: /^Start/ }).click();
+    await tapStart();
     await waitForPlayback(page, 1.2);
-    await buttons.getByRole("button", { name: /^Start/ }).click();
+    await tapStart();
     await buttons.getByRole("button", { name: "Pause" }).click();
 
     await expect.poll(async () => (await savedSegments(page))[1]?.start).toBeDefined();
