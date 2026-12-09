@@ -69,11 +69,13 @@ function voiceInks(scene: Scene, layout: Layout): Map<number, { top: number; bot
 
 /**
  * Get the bars of the lines. Each bar reaches its line's first sung syllable as the syllable starts.
+ * A line gets a bar only when the syllable starts more than `gap` seconds after the voice last sang,
+ * or after the video starts.
  * A bar appears at the left edge of the canvas and moves at `speed`, in script units per second.
  * A bar appears later, and further right, when the voice is still singing.
  * A bar also waits for its line to be shown, but only until `MIN_SHOWN` before the syllable starts.
  */
-export function bars(scene: Scene, layout: Layout, speed: number): Bar[] {
+export function bars(scene: Scene, layout: Layout, speed: number, gap: number): Bar[] {
   const inks = voiceInks(scene, layout);
   const firstSung = new Map<number, number>();
   scene.syllables.forEach(({ kind, line }, index) => {
@@ -88,10 +90,14 @@ export function bars(scene: Scene, layout: Layout, speed: number): Bar[] {
       return [];
     }
     const voiceEnd = Math.max(
+      0,
       ...scene.syllables
         .filter((other) => other.kind === "sung" && other.voice === voice && other.start < arrives)
         .map(({ end }) => end),
     );
+    if (arrives - voiceEnd <= gap) {
+      return [];
+    }
     const ink = inks.get(voice)!;
     const height = ink.bottom - ink.top;
     const width = WIDTH * height;
@@ -140,8 +146,16 @@ export default defineEffect({
   version: "1.0.0",
   name: "Count-In Bar",
   description:
-    "A bar slides in from the left edge of the screen and reaches each line as its first syllable is sung. It has the line's primary color.",
+    "After a gap in the singing, a bar slides in from the left edge of the screen and reaches the next line as the line's first syllable is sung. It has the line's primary color.",
   options: {
+    gap: number({
+      label: "Count-In Gap",
+      help: "Add a bar when a line starts more than this many seconds after the line's voice last sang. The count-in marks use a separate Count-In Gap setting.",
+      min: 0.5,
+      max: 10,
+      step: 0.1,
+      default: 3,
+    }),
     speed: number({
       label: "Speed",
       help: "The share of the screen's width that the bar crosses in a second, in percent.",
@@ -163,7 +177,7 @@ export default defineEffect({
   prepare: ({ scene, layout, options }) => {
     const speed = (options.speed / 100) * scene.canvas.width;
     return {
-      bars: barInstances(bars(scene, layout, speed)),
+      bars: barInstances(bars(scene, layout, speed, options.gap)),
       trail: ((options.trail / 100) * scene.canvas.width) / speed,
     };
   },
