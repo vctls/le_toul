@@ -802,8 +802,6 @@ interface AdjustVoiceState {
   playbackRate: number;
   playbackTrackChoice: "full" | TrackSource;
   tapHead: number;
-  // The Almost done or Done message the user tucked away, which then shows as an icon.
-  acknowledgedStatus?: TimingStatus | null;
 }
 
 // Lines mode edits when each line is on screen.
@@ -826,8 +824,17 @@ const GAP_FIELDS = [
   { option: "gapFade", label: "Fade (seconds)", step: 0.05, min: 0 },
 ] as const;
 
-// How far the voice is timed: every segment has an unflagged start, and the last one an end too.
+// How far the voices are timed: every segment has an unflagged start, and the last one an end too.
 type TimingStatus = "almost" | "done";
+
+/**
+ * Get how far one voice is timed, or null when a segment lacks a start or is flagged for review.
+ */
+function voiceStatus(segments: TimedSegment[]): TimingStatus | null {
+  if (segments.some((segment) => segment.review)) return null;
+  if (resolveStarts(segments).some((segment) => segment.start === undefined)) return null;
+  return segments.at(-1)?.end === undefined ? "almost" : "done";
+}
 
 // A pass needs more of a run-up than a replay, to catch the beat before the first tap.
 const DEFAULT_TAP_PREROLL = 2;
@@ -846,12 +853,13 @@ const MIN_ZOOM = 100;
 const MAX_ZOOM = 10000;
 const ZOOM_WHEEL_FACTOR = 1.25;
 
-// Everything the Adjust view restores on reload. It is per voice, except for the pitch toggle,
-// which is a property of playback.
+// Everything the Adjust view restores on reload.
 interface PersistedAdjust {
   version?: number;
   voiceState: Record<VoiceId, AdjustVoiceState>;
   preservePitch: boolean;
+  // The Almost done or Done message the user tucked away, which then shows as an icon.
+  acknowledgedStatus?: TimingStatus | null;
   // Older saves have Lines mode as a switch on Adjust mode.
   showDisplayBands?: boolean;
   mode?: AdjustMode;
@@ -884,7 +892,6 @@ function defaultAdjustState(): AdjustVoiceState {
     playbackRate: 1,
     playbackTrackChoice: "full",
     tapHead: 0,
-    acknowledgedStatus: null,
   };
 }
 
@@ -955,7 +962,7 @@ export default defineComponent({
       // Set by "Show the whole tab", until the phone is turned upright again.
       immersiveDismissed: false,
       _phoneLandscape: null as MediaQueryList | null,
-      acknowledgedStatus: null as TimingStatus | null,
+      acknowledgedStatus: restored?.acknowledgedStatus ?? null,
       // Which track to play back. The waveform always stays on the vocals.
       playbackTrackChoice: "full" as "full" | TrackSource,
       // Per-voice control state.
@@ -1039,6 +1046,7 @@ export default defineComponent({
         version: ADJUST_STATE_VERSION,
         voiceState: { ...this.voiceState, [this.activeVoice]: this.snapshotState() },
         preservePitch: this.preservePitch,
+        acknowledgedStatus: this.acknowledgedStatus,
         showTapButtons: this.showTapButtons,
         showSpectrogram: this.showSpectrogram,
         mode: this.mode,
@@ -1114,17 +1122,28 @@ export default defineComponent({
     },
     isMobile,
     /**
-     * Whether every segment has a start and none is flagged for review, and whether the last one
-     * has its end too, counting the taps of a pass under way.
+     * Check whether every voice other than the active one is done.
+     */
+    otherVoicesDone(): boolean {
+      return this.lyricsStore.voices.every((voice) => {
+        if (voice === this.activeVoice) return true;
+        const segments = this.timingsStore.timedSegmentsForVoice(voice);
+        // A voice that was never timed has no stored segments.
+        if (segments.length === 0) return this.lyricsStore.segmentsForVoice(voice).length === 0;
+        return voiceStatus(segments) === "done";
+      });
+    },
+    /**
+     * Get how far every voice is timed, counting the taps of a pass under way.
+     * The status is null while another voice is not done, because the end key that the Almost done
+     * message asks for only times the active voice.
      */
     timingStatus(): TimingStatus | null {
       const segments = this.pass?.staged ?? this.tapSegments;
-      if (segments.length === 0) return null;
-      if (segments.some((segment) => segment.review)) return null;
-      if (resolveStarts(segments).some((segment) => segment.start === undefined)) return null;
-      if (segments[segments.length - 1].end !== undefined) return "done";
-      // The Almost done message asks for the end key, which only Tap mode answers.
-      return this.isTapMode ? "almost" : null;
+      if (segments.length === 0 || !this.otherVoicesDone) return null;
+      const status = voiceStatus(segments);
+      // Only Tap mode answers the end key.
+      return status === "almost" && !this.isTapMode ? null : status;
     },
     statusTitle(): string {
       return this.timingStatus === "done" ? "Done" : "Almost done";
@@ -1424,7 +1443,6 @@ export default defineComponent({
         playbackRate: this.playbackRate,
         playbackTrackChoice: this.playbackTrackChoice,
         tapHead: this.tapHead,
-        acknowledgedStatus: this.acknowledgedStatus,
       };
     },
     loadState(voice: VoiceId) {
@@ -1439,7 +1457,6 @@ export default defineComponent({
       this.playbackRate = state.playbackRate;
       this.playbackTrackChoice = state.playbackTrackChoice;
       this.tapHead = state.tapHead ?? 0;
-      this.acknowledgedStatus = state.acknowledgedStatus ?? null;
     },
     // The save is throttled, because the playhead ticks several times a second while the track
     // plays.

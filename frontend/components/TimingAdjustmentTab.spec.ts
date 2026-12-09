@@ -1156,6 +1156,40 @@ describe("TimingAdjustmentTab shortcuts", () => {
       expect(wrapper.findComponent({ name: "BMessage" }).attributes("type")).toBe("is-success");
     });
 
+    // Anna's line is timed and ended, and Ben's line ends at `benEnd`.
+    const mountTwoVoices = (benEnd?: number) => {
+      const wrapper = mountTab();
+      useLyricsStore().setLyrics("[Anna] hello\n[Ben] world");
+      useTimingsStore().setAllSegments({
+        Anna: [{ text: "hello", start: 1, end: 2 }],
+        Ben: [{ text: "world", start: 5, end: benEnd }],
+      });
+      return wrapper;
+    };
+
+    it("says nothing in a done voice while another voice lacks its end", async () => {
+      const wrapper = mountTwoVoices();
+      wrapper.vm.setMode("tap");
+      await nextTick();
+      expect(wrapper.vm.timingStatus).toBeNull();
+
+      useTimingsStore().setActiveVoice("Ben");
+      await nextTick();
+      expect(wrapper.vm.timingStatus).toBe("almost");
+    });
+
+    it("keeps the message tucked away on a switch to another voice", async () => {
+      const wrapper = mountTwoVoices(6);
+      await nextTick();
+      expect(wrapper.vm.timingStatus).toBe("done");
+      wrapper.vm.tuckStatusMessage();
+
+      useTimingsStore().setActiveVoice("Ben");
+      await nextTick();
+      expect(wrapper.findComponent({ name: "BMessage" }).exists()).toBe(false);
+      expect(wrapper.find(".status-icon").attributes("aria-label")).toBe("Done");
+    });
+
     it("keeps the pass and the head on a click on the waveform", () => {
       const wrapper = mountTapTab();
       pick(wrapper, 2);
