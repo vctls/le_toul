@@ -119,10 +119,14 @@ describe("spriteDocument", () => {
       });
     });
 
-    it("gives each leaving line a layer of its own", () => {
-      const { scene, leaving } = exitEvents(OPTIONS);
+    it("positions each leaving line where the line was shown", () => {
+      const { shown, leaving } = exitEvents(OPTIONS);
+      const position = (text: string) => text.match(/\\pos\([^)]*\)/)?.[0];
 
-      expect(new Set(leaving.map(({ layer }) => layer)).size).toBe(scene.lines.length);
+      shown.forEach((event, i) => {
+        expect(position(event.text)).toBeDefined();
+        expect(position(leaving[i].text)).toBe(position(event.text));
+      });
     });
 
     it("draws the leaving lines in the colors that they had", () => {

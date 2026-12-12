@@ -1595,14 +1595,9 @@ function actorName(scene: Scene, voice: number): string {
 }
 
 /**
- * Write the events of every line without a sweep, each line on a layer of its own.
- * Lines shown at the same height would otherwise push each other away.
+ * Write the events of every line without a sweep.
  */
-export function stillAssEvents(
-  styled: StyledScene,
-  fonts: FontLibrary,
-  firstLayer: number,
-): string {
+export function stillAssEvents(styled: StyledScene, fonts: FontLibrary, layer: number): string {
   const { scene } = styled;
   return scene.lines
     .map((line, i) => {
@@ -1616,7 +1611,7 @@ export function stillAssEvents(
         actorName(scene, line.voice),
         false,
         undefined,
-        firstLayer + i,
+        layer,
       );
       return withFallbackFonts(events.join("\n") + "\n", fontName, fonts.covered(fontName));
     })
