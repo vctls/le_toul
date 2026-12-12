@@ -27,9 +27,10 @@ Both take a while the first time.
 
 ### Voice separation
 
-- **Three additional separation models**, grouped by what they do to the backing vocals:
+- **Four additional separation models**, grouped by what they do to the backing vocals:
   - _Keep them:_ MDX-Net (fastest), Mel-Band Roformer (aufr33/viperx), Mel-Band Roformer (becruily).
-  - _Remove them:_ MDX-Net Inst HQ (fastest), BS-Roformer (highest quality, slowest).
+  - _Remove them:_ MDX-Net Inst HQ (fastest), BS-Roformer (higher quality, slower),
+    BS-Roformer Resurrection (keeps more instruments, slowest).
 - Mel-Band Roformer (becruily) is preselected. `DEFAULT_SEPARATION_MODEL` picks another, by model
   file name, such as `UVR_MDXNET_KARA_2.onnx` for a server without a GPU.
 - The separation process shows an actual progress indicator as soon as possible.
@@ -268,6 +269,7 @@ Models currently exposed in the UI:
 - **MDX-Net** (`UVR_MDXNET_KARA_2`, `UVR-MDX-NET-Inst_HQ_3`). UVR core team ([Anjok07](https://github.com/Anjok07), [aufr33](https://github.com/aufr33))
 - **Mel-Band Roformer (karaoke)**. [aufr33](https://github.com/aufr33) & [viperx](https://huggingface.co/viperx); newer variant by [becruily](https://huggingface.co/becruily)
 - **BS-Roformer**. Original architecture by [lucidrains](https://github.com/lucidrains/BS-RoFormer); weights by [viperx](https://huggingface.co/viperx)
+- **BS-Roformer Resurrection**. Weights by [unwa](https://huggingface.co/pcunwa)
 
 The UVR GUI is MIT-licensed and its maintainers ask third-party tools that use these models to credit UVR and the model authors.
 If you use Le Toul to publish karaoke content, please pass that attribution along.

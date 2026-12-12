@@ -38,9 +38,11 @@ AVAILABLE_MODELS = [
     # which a GPU makes up for.
     "mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt",
     "mel_band_roformer_karaoke_becruily.ckpt",
-    # BS-Roformer instrumental (removes backing vocals). Highest reported SDR overall,
-    # and the heaviest of the bunch.
+    # BS-Roformer instrumental (removes backing vocals).
     "model_bs_roformer_ep_317_sdr_12.9755.ckpt",
+    # A BS-Roformer instrumental model (removes backing vocals). It keeps instruments
+    # that play in the voices' range, which ep_317 removes with the voices.
+    "bs_roformer_instrumental_resurrection_unwa.ckpt",
 ]
 
 
@@ -76,10 +78,11 @@ def get_output_paths(song_dir: Path) -> SeparationResult:
 
 
 # The keys are audio-separator's stem names. The values are the file names of
-# get_output_paths.
+# get_output_paths. Resurrection names its instrumental stem "other".
 _OUTPUT_NAMES = {
     "Vocals": "vocals",
     "Instrumental": "accompaniment",
+    "Other": "accompaniment",
 }
 
 

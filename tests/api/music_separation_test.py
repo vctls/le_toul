@@ -54,7 +54,12 @@ def test_split_song_api_method(audio_file, temp_output_dir):
         )
         mock_instance.load_model.assert_called_once_with(DEFAULT_MODEL)
         mock_instance._separate_file.assert_called_once_with(
-            str(audio_file), {"Vocals": "vocals", "Instrumental": "accompaniment"}
+            str(audio_file),
+            {
+                "Vocals": "vocals",
+                "Instrumental": "accompaniment",
+                "Other": "accompaniment",
+            },
         )
 
 
