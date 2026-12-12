@@ -75,6 +75,14 @@ def get_output_paths(song_dir: Path) -> SeparationResult:
     )
 
 
+# The keys are audio-separator's stem names. The values are the file names of
+# get_output_paths.
+_OUTPUT_NAMES = {
+    "Vocals": "vocals",
+    "Instrumental": "accompaniment",
+}
+
+
 def _split_song_api(
     songfile: Path,
     song_dir: Path,
@@ -82,11 +90,6 @@ def _split_song_api(
     on_progress: ProgressCallback | None = None,
 ) -> SeparationResult:
     """Split song using the audio_separator Python API."""
-    output_names = {
-        "Vocals": "vocals",
-        "Instrumental": "accompaniment",
-    }
-
     # Opened before the import: pulling in torch and building the separator take seconds of their own,
     # and the stage is what the client shows meanwhile.
     with (
@@ -99,7 +102,7 @@ def _split_song_api(
 
         progress.stage(separation_progress.LOADING_STAGE)
         try:
-            _run_separator(songfile, song_dir, model_name, output_names, progress)
+            _run_separator(songfile, song_dir, model_name, _OUTPUT_NAMES, progress)
         except BaseException as e:
             # The traceback's frames keep the separator, and its model on the GPU, alive.
             traceback.clear_frames(e.__traceback__)
@@ -140,11 +143,6 @@ def _split_song_cli(
     songfile: Path, song_dir: Path, model_name: str
 ) -> SeparationResult:
     """Split song using the audio-separator command-line tool."""
-    output_names = {
-        "Vocals": "vocals",
-        "Instrumental": "accompaniment",
-    }
-
     cmd = [
         "audio-separator",
         str(songfile),
@@ -157,7 +155,7 @@ def _split_song_cli(
         "--output_format",
         settings.SEPARATION_OUTPUT_FORMAT,
         "--custom_output_names",
-        json.dumps(output_names),
+        json.dumps(_OUTPUT_NAMES),
     ]
 
     try:
