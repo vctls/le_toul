@@ -144,8 +144,8 @@ test("addTitleScreen trims the title and artist, non-breaking spaces included", 
 });
 
 test("addTitleScreenToShortIntroSong", () => {
-  const titleScreenAss = `Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,118,,Tüülin' Around
-Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,148,,The Tüüls
+  const titleScreenAss = `Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,118,,{\\pos(256,118)}Tüülin' Around
+Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,148,,{\\pos(256,148)}The Tüüls
 `;
   const screens = denormalizeTimestamps(
     compileLyricTimings(fromEvents(testLyrics, shortIntroTestEvents)),
@@ -594,11 +594,11 @@ test("addInstrumentalScreen", () => {
   screens = denormalizeTimestamps(addInstrumentalScreens(screens, DEFAULT_OPTIONS), 60.0);
   expect(screens.length).toBe(3);
 
-  const ass = `Dialogue: 0,0:00:00.00,0:00:02.00,Default,Singer,0,0,133,,{\\k100}{\\kf100}screen one
+  const ass = `Dialogue: 0,0:00:00.00,0:00:02.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k100}{\\kf100}screen one
 
 
-Dialogue: 0,0:00:02.00,0:00:20.00,Default,Singer,0,0,133,,{\\k0}{\\kf1800}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
-Dialogue: 0,0:00:20.00,0:00:21.00,Default,Singer,0,0,133,,{\\k0}{\\kf100}screen two
+Dialogue: 0,0:00:02.00,0:00:20.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf1800}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
+Dialogue: 0,0:00:20.00,0:00:21.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf100}screen two
 `;
   expect(assEvents(screens)).toBe(ass);
   const instrumentalScreen: LyricsScreen = screens[1];
@@ -619,15 +619,15 @@ test("addInstrumentalScreenFor3ScreenSong", () => {
   screens = denormalizeTimestamps(addInstrumentalScreens(screens, DEFAULT_OPTIONS), 60.0);
   expect(screens.length).toBe(5);
 
-  const ass = `Dialogue: 0,0:00:00.00,0:00:02.00,Default,Singer,0,0,133,,{\\k100}{\\kf100}screen one
+  const ass = `Dialogue: 0,0:00:00.00,0:00:02.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k100}{\\kf100}screen one
 
 
-Dialogue: 0,0:00:02.00,0:00:20.00,Default,Singer,0,0,133,,{\\k0}{\\kf1800}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
-Dialogue: 0,0:00:20.00,0:00:21.00,Default,Singer,0,0,133,,{\\k0}{\\kf100}screen two
+Dialogue: 0,0:00:02.00,0:00:20.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf1800}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
+Dialogue: 0,0:00:20.00,0:00:21.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf100}screen two
 
 
-Dialogue: 0,0:00:21.00,0:00:30.00,Default,Singer,0,0,133,,{\\k0}{\\kf900}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
-Dialogue: 0,0:00:30.00,0:00:31.00,Default,Singer,0,0,133,,{\\k0}{\\kf100}screen three
+Dialogue: 0,0:00:21.00,0:00:30.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf900}{\\p1}m 0 5 l 307 5 307 20 0 20{\\p0}
+Dialogue: 0,0:00:30.00,0:00:31.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf100}screen three
 `;
   expect(assEvents(screens)).toBe(ass);
 });

@@ -1557,6 +1557,9 @@ function lineEvents(
   return rows.map((syllables, row) => {
     const text =
       (row > 0 ? ROW_MARKERS[line.rows[row].startedBy!] : "") +
+      // The position keeps libass from moving a row whose box, outline included, overlaps a row
+      // already on screen. Readers other than libass take the row's height from MarginV.
+      `{\\pos(${scene.canvas.width / 2},${line.rows[row].top})}` +
       tags +
       fadeTag(line) +
       (sweep

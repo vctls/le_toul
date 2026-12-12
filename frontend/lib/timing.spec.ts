@@ -110,18 +110,18 @@ Style: Default,Arial Narrow,20,&H00FF00FF,&H00FFFF00,&H0000FFFF,&HFF000000,-1,0,
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,118,,{\\fad(150,150)}It's Cøøl to Tüül
-Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,148,,{\\fad(150,150)}TÜ/ÜL
+Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,118,,{\\pos(256,118)}{\\fad(150,150)}It's Cøøl to Tüül
+Dialogue: 0,0:00:00.00,0:00:04.00,Default,Singer,0,0,148,,{\\pos(256,148)}{\\fad(150,150)}TÜ/ÜL
 `;
 
 const testAss =
   assPreamble("5.000") +
-  `Dialogue: 0,0:00:04.00,0:00:11.00,Default,Singer,0,0,118,,{\\fad(0,150)}{\\k0}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf100}Be bop {\\kf100}{\\kf100}a lu bop
+  `Dialogue: 0,0:00:04.00,0:00:11.00,Default,Singer,0,0,118,,{\\pos(256,118)}{\\fad(0,150)}{\\k0}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf100}Be bop {\\kf100}{\\kf100}a lu bop
 
-Dialogue: 0,0:00:04.00,0:00:11.00,Default,Singer,0,0,148,,{\\fad(150,0)}{\\k500}{\\kf100}She's my ba{\\kf100}by
+Dialogue: 0,0:00:04.00,0:00:11.00,Default,Singer,0,0,148,,{\\pos(256,148)}{\\fad(150,0)}{\\k500}{\\kf100}She's my ba{\\kf100}by
 
 
-Dialogue: 0,0:00:11.00,0:01:05.00,Default,Singer,0,0,133,,{\\k0}{\\kf100}And {\\kf100}here's {\\kf100}screen {\\kf5100}two
+Dialogue: 0,0:00:11.00,0:01:05.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf100}And {\\kf100}here's {\\kf100}screen {\\kf5100}two
 `;
 
 describe("LyricSegmentIterator", () => {
@@ -853,9 +853,9 @@ test("addCountIn", () => {
 
   const expected =
     assPreamble("0.000") +
-    `Dialogue: 0,0:00:04.00,0:01:00.00,Default,Singer,0,0,118,,{\\fad(150,0)}{\\k9400}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf500}That was a long intro
+    `Dialogue: 0,0:00:04.00,0:01:00.00,Default,Singer,0,0,118,,{\\pos(256,118)}{\\fad(150,0)}{\\k9400}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf500}That was a long intro
 
-Dialogue: 0,0:00:04.00,0:01:00.00,Default,Singer,0,0,148,,{\\fad(150,0)}{\\k10100}{\\kf-4500}Too bad nothing rhymes with intro
+Dialogue: 0,0:00:04.00,0:01:00.00,Default,Singer,0,0,148,,{\\pos(256,148)}{\\fad(150,0)}{\\k10100}{\\kf-4500}Too bad nothing rhymes with intro
 `;
   expect(assFile).toBe(expected);
 });
@@ -880,12 +880,12 @@ test("addCountInToSevenSecondIntro", () => {
   ];
   const sevenSecondAss =
     assPreamble("0.000") +
-    `Dialogue: 0,0:00:04.00,0:00:12.00,Default,Singer,0,0,118,,{\\fad(150,150)}{\\k150}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf100}Be bop {\\kf50}{\\kf100}a lu bop
+    `Dialogue: 0,0:00:04.00,0:00:12.00,Default,Singer,0,0,118,,{\\pos(256,118)}{\\fad(150,150)}{\\k150}{\\kf200}{\\alpha&H00&}${TEST_COUNT_IN_TEXT}{\\kf100}Be bop {\\kf50}{\\kf100}a lu bop
 
-Dialogue: 0,0:00:04.00,0:00:12.00,Default,Singer,0,0,148,,{\\fad(150,0)}{\\k600}{\\kf100}She's my ba{\\kf100}by
+Dialogue: 0,0:00:04.00,0:00:12.00,Default,Singer,0,0,148,,{\\pos(256,148)}{\\fad(150,0)}{\\k600}{\\kf100}She's my ba{\\kf100}by
 
 
-Dialogue: 0,0:00:12.00,0:01:00.00,Default,Singer,0,0,133,,{\\k0}{\\kf100}And {\\kf100}here's {\\kf100}screen {\\kf4500}two
+Dialogue: 0,0:00:12.00,0:01:00.00,Default,Singer,0,0,133,,{\\pos(256,133)}{\\k0}{\\kf100}And {\\kf100}here's {\\kf100}screen {\\kf4500}two
 `;
   const options: KaraokeOptions = {
     ...DEFAULT_OPTIONS,
@@ -1032,7 +1032,9 @@ describe("a line too wide for the screen", () => {
     expect(first.text).toMatch(/quiet \{\\kf100\}hill,$/);
     // The space between the rows is in the second's lead-in, where a reader can't trim it
     // and libass still sweeps the first syllable.
-    expect(second.text).toMatch(/^\{wrap\}\{\\fad\([\d,]+\)\}\{\\k1800\} \{\\kf100\}lanterns /);
+    expect(second.text).toMatch(
+      /^\{wrap\}\{\\pos\(256,127\)\}\{\\fad\([\d,]+\)\}\{\\k1800\} \{\\kf100\}lanterns /,
+    );
     expect([first.start, first.end]).toEqual([second.start, second.end]);
     // Three slots of 45, centred on the glyphs.
     expect([first.marginV, second.marginV, below.marginV]).toEqual([82, 127, 172]);
@@ -1046,7 +1048,7 @@ describe("a line too wide for the screen", () => {
     const [first, second] = dialogues(createAssFile(whole, 30, "T", "A", options));
     expect(first.text).toMatch(/\{\\k1000\}\{\\kf\d+\}Pale .* hill,$/);
     expect(second.text).toMatch(
-      /^\{wrap in syllable\}\{\\fad\([\d,]+\)\}\{\\k\d+\} \{\\kf\d+\}lanterns /,
+      /^\{wrap in syllable\}\{\\pos\(256,\d+\)\}\{\\fad\([\d,]+\)\}\{\\k\d+\} \{\\kf\d+\}lanterns /,
     );
   });
 
@@ -1173,7 +1175,7 @@ describe("createMultiVoiceAssFile", () => {
     expect(outlineAndShadow("V0")).toEqual(["&H0000FFFF", "&HFF000000", "1", "0"]);
     expect(outlineAndShadow("V1")).toEqual(["&H00FF0000", "&H00808080", "2.5", "0"]);
     expect(text("V0")).not.toContain("shad");
-    expect(text("V1")).toMatch(/^\{\\xshad-2\\yshad3\}/);
+    expect(text("V1")).toMatch(/^\{\\pos\(256,\d+\)\}\{\\xshad-2\\yshad3\}/);
   });
 });
 
