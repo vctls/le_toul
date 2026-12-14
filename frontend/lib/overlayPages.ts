@@ -30,7 +30,7 @@ export function overlayPages(renders: VoiceTrackRender[]): OverlayPage[] {
         label: `${voice ? `[${voice}] ` : ""}p${page + 1} ${firstWords}`,
         shownFrom: Math.min(...screen.lines.map((line) => displayStartOf(line, screen))),
         shownUntil: Math.max(...screen.lines.map((line) => displayEndOf(line, screen))),
-        lane: screen.verticalZone ?? null,
+        lane: screen.lane,
         slotTops,
         spacers: range(screen.slots).map((slot) => !used.has(slot)),
         bottom: slotTops[slotTops.length - 1] + size * GLYPH_BLOCK_RATIO,

@@ -1227,7 +1227,7 @@ describe("multi-voice vertical lanes", () => {
     );
 
     // The third screen overlaps the backing voice, and so do the fourth screen's early lines.
-    expect(render.screens.map((screen) => Boolean(screen.verticalZone))).toEqual([
+    expect(render.screens.map((screen) => Boolean(screen.lane))).toEqual([
       false,
       false,
       true,
@@ -1243,16 +1243,16 @@ describe("multi-voice vertical lanes", () => {
       .map((l) => Number(l.split(",")[7]));
   }
 
-  it("centers lines within the lane when verticalZone is set", () => {
+  it("centers lines within the lane when the screen has one", () => {
     const screen = new LyricsScreen([new LyricsLine([new LyricSegment("a", 1, 2)])]);
-    screen.verticalZone = { top: 160, height: 160 };
+    screen.lane = { top: 160, height: 160 };
     // 1 line, fontSize 20, lane middle 240: half a glyph block (20 * 1.12) above it
     expect(screen.getLineY(0, layoutOf(20))).toBe(229);
   });
 
   it("keeps the staggered line-count correction inside a lane", () => {
     const screen = new LyricsScreen([new LyricsLine([new LyricSegment("a", 1, 2)])]);
-    screen.verticalZone = { top: 0, height: 144 };
+    screen.lane = { top: 0, height: 144 };
     // Lane middle 72. As its own 1-line block, fontSize 20 => half a glyph block above it
     expect(screen.getLineY(0, layoutOf(20))).toBe(61);
     // Laid out as the 2-line block it displaces => the lane's top slot
@@ -1263,7 +1263,7 @@ describe("multi-voice vertical lanes", () => {
   it("keeps a block taller than its lane inside the canvas", () => {
     const screen = new LyricsScreen([new LyricsLine([new LyricSegment("a", 1, 2)])]);
     screen.slotCount = 5;
-    screen.verticalZone = { top: 0, height: 100 };
+    screen.lane = { top: 0, height: 100 };
     // Centred on the lane's middle, the 142.4 tall block would start 21 above the canvas.
     expect(screen.getLineY(0, layoutOf(20))).toBe(0);
   });
@@ -1273,7 +1273,7 @@ describe("multi-voice vertical lanes", () => {
     line.slot = 1;
     const screen = new LyricsScreen([line]);
     screen.slotCount = 2;
-    screen.verticalZone = { top: 0, height: 144 };
+    screen.lane = { top: 0, height: 144 };
     // The 2-slot block of the test above, with the line in its bottom slot
     expect(screen.getLineY(screen.slotOf(0), layoutOf(20))).toBe(46 + 30);
   });
@@ -1395,8 +1395,8 @@ describe("multi-voice vertical lanes", () => {
       segments: [{ text: voice, start, end: start + 0.5 }],
       options: plain,
     });
-    const zones = (render: { screens: { verticalZone?: unknown }[] }) =>
-      render.screens.map((screen) => screen.verticalZone ?? null);
+    const zones = (render: { screens: { lane: unknown }[] }) =>
+      render.screens.map((screen) => screen.lane);
     const { height } = SUBTITLE_CANVAS;
 
     it("shares the height between the voices that overlap, not every voice", () => {
@@ -1520,7 +1520,7 @@ describe("multi-voice vertical lanes", () => {
       const bounds = (screen: LyricsScreen) => screen.getLineBounds(0, plain);
 
       expect(second.earlyBelow).toBe(true);
-      expect(second.verticalZone).toEqual(first.verticalZone);
+      expect(second.lane).toEqual(first.lane);
       expect(bounds(second).top).toBeGreaterThanOrEqual(bounds(first).bottom);
     });
 
@@ -1560,7 +1560,7 @@ describe("multi-voice vertical lanes", () => {
       expect(second.earlyBelow).toBe(false);
       expect(second.slotOf(0)).toBe(0);
       expect(second.lines[0].customDisplayStartTime).toBeLessThan(second.startTimestamp!);
-      expect(choir.screens[0].verticalZone!.height).toBeGreaterThanOrEqual(choirNeed - 1);
+      expect(choir.screens[0].lane!.height).toBeGreaterThanOrEqual(choirNeed - 1);
     });
   });
 });

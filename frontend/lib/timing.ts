@@ -826,6 +826,9 @@ function slotsHeight(slotCount: number, layout: LineLayout): number {
   return (slotCount - 1) * (size * layout.lineSpacing) + size * GLYPH_BLOCK_RATIO;
 }
 
+// The top and height of a horizontal band of the canvas, in canvas units.
+export type Lane = { top: number; height: number };
+
 export class LyricsScreen {
   lines: LyricsLine[];
   kind: ScreenKind = "lyrics";
@@ -855,10 +858,11 @@ export class LyricsScreen {
    * is laid out on the previous screen's slots, and for a screen not shown below.
    */
   belowInOwnLayout = false;
-  // Multi-voice only: when this screen overlaps another voice in time, it is confined to a
-  // vertical "lane" so the voices don't interleave (see createMultiVoiceAssFile). When unset,
-  // the screen uses the full height (normal centered/aligned layout).
-  verticalZone?: { top: number; height: number } | null = null;
+  /**
+   * The part of the canvas a screen shown with another voice is centred in.
+   * Null when the screen has the whole canvas.
+   */
+  lane: Lane | null = null;
 
   constructor(lines: LyricsLine[] = [], audioDelay = 0.0) {
     this.lines = lines;
@@ -896,7 +900,7 @@ export class LyricsScreen {
    * The middle of the part of the canvas that the screen is centered in.
    */
   private get middle(): number {
-    const { top, height } = this.verticalZone ?? { top: 0, height: SUBTITLE_CANVAS.height };
+    const { top, height } = this.lane ?? { top: 0, height: SUBTITLE_CANVAS.height };
     return top + height / 2;
   }
 
@@ -957,7 +961,7 @@ export class LyricsScreen {
     let firstLineTopMargin: number;
     // When confined to a lane (overlapping another voice), center the lines within the
     // lane regardless of the global alignment, so each voice stays a contiguous block.
-    if (this.verticalZone) {
+    if (this.lane) {
       // A block taller than its lane spills out of the lane, but stays inside the canvas, and so do
       // the lines of a screen shown below the previous one that lie past the block's last slot.
       const drawnHeight = slotsHeight(Math.max(slotCount, this.slots), layout);
@@ -1460,13 +1464,12 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
       lineStyles.push(...screenStyles);
       const start = screen.startTimestamp ?? 0;
       const end = screen.endTimestamp;
-      const zone = screen.verticalZone;
       scene.screens.push({
         kind: screen.kind,
         voice,
         start,
         end,
-        lane: zone ? { top: zone.top, height: zone.height } : null,
+        lane: screen.lane && { ...screen.lane },
       });
       lines.forEach((line, lineInScreen) => {
         const tops = rowTops[lineInScreen];
@@ -1890,8 +1893,6 @@ function shownFrom(screen: LyricsScreen): Timestamp {
   );
 }
 
-type Lane = { top: number; height: number };
-
 // Screens of one voice that share a lane.
 interface LaneUnit {
   voice: number;
@@ -2016,13 +2017,13 @@ function assignVoiceLanes(renders: VoiceTrackRender[]): LaneUnit[] {
     placed.add(unit);
   }
   for (const { screens, lane } of units) {
-    screens.forEach((screen) => (screen.verticalZone = lane && { ...lane }));
+    screens.forEach((screen) => (screen.lane = lane && { ...lane }));
   }
   // A staggered screen's early lines need the lane of the screen before it.
   for (const render of renders) {
     for (const [i, screen] of render.screens.entries()) {
       const previous = render.screens[i - 1];
-      if (i > 0 && screen.staggered && !isEqual(previous.verticalZone, screen.verticalZone)) {
+      if (i > 0 && screen.staggered && !isEqual(previous.lane, screen.lane)) {
         unstagger(previous, screen, render.options);
       }
     }
@@ -2060,7 +2061,7 @@ function screensBelowWithoutRoom(
         return;
       }
       const previous = screens[i - 1];
-      const lane = screen.verticalZone?.height ?? Infinity;
+      const lane = screen.lane?.height ?? Infinity;
       // Lane heights are rounded.
       const crowded =
         Math.max(blockHeight(screen, options), blockHeight(previous, options)) > lane + 1 ||
@@ -2079,7 +2080,7 @@ function screensBelowWithoutRoom(
               Math.min(line.end, other.end) - Math.max(line.start, other.start) > 0,
           ),
         );
-      if (!isEqual(previous.verticalZone, screen.verticalZone) || crowded || meets) {
+      if (!isEqual(previous.lane, screen.lane) || crowded || meets) {
         found.push({ voice, singStart: screen.singStart });
       }
     });
