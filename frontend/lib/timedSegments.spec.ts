@@ -17,7 +17,7 @@ import {
 import { parseLyrics } from "./timing";
 import { LyricEvent } from "./timing";
 import { LYRIC_MARKERS } from "@/constants";
-import { testLyrics, shortIntroTestEvents } from "./timing.spec";
+import { testLyrics, shortIntroTestEvents } from "./testSong";
 
 const { SEGMENT_START, SEGMENT_END } = LYRIC_MARKERS;
 

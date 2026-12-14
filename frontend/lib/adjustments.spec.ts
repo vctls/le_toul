@@ -23,7 +23,7 @@ import {
   VerticalAlignment,
 } from "./timing";
 import { createScreens } from "./subtitleLayout";
-import { testLyrics, shortIntroTestEvents } from "./timing.spec";
+import { testLyrics, shortIntroTestEvents } from "./testSong";
 import {
   LYRIC_MARKERS,
   DEFAULT_COUNT_IN_THRESHOLD,
