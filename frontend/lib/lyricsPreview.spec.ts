@@ -12,13 +12,13 @@ import { fromLyric, TimedSegment } from "./timedSegments";
 import {
   DEFAULT_KARAOKE_OPTIONS,
   KaraokeOptions,
-  layOutVoices,
   LyricSegment,
   LyricsLine,
   LyricsScreen,
   parseLyrics,
   VoiceTrackRender,
 } from "./timing";
+import { layOutVoices } from "./subtitleLayout";
 import { DEFAULT_VOICE_ID, parseAnnotatedLyrics } from "./voices";
 
 const options: KaraokeOptions = {

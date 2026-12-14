@@ -1,5 +1,6 @@
 import { minBy } from "lodash-es";
-import { createScreens, KaraokeOptions, LyricsLine } from "./timing";
+import { KaraokeOptions, LyricsLine } from "./timing";
+import { createScreens } from "./subtitleLayout";
 import { TimedSegment } from "./timedSegments";
 import { LinePlacement } from "./linePlacements";
 import { FontLibrary } from "./textWidth";

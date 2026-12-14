@@ -1,5 +1,4 @@
 import {
-  LYRIC_MARKERS,
   SUBTITLE_CANVAS,
   GLYPH_BLOCK_RATIO,
   DEFAULT_COUNT_IN_MODE,
@@ -14,41 +13,9 @@ import {
   TITLE_SCREEN_DURATION,
   appName,
 } from "@/constants";
-import {
-  addQuickStartCountIn,
-  addGapCountIns,
-  addOverlappingCountIns,
-  addTitleScreen,
-  addInstrumentalScreens,
-  addSharedInstrumentalScreens,
-  addIntroInstrumentalScreen,
-  applyStoredDisplayPeriods,
-  displayEndOf,
-  displayQuickLinesEarly,
-  displayStartOf,
-  deferScreenStarts,
-  delaySong,
-  earliestStoredStart,
-  endTitleScreenBy,
-  fitInstrumentalScreens,
-  makeRoomForTitleScreen,
-  placeStaggeredScreens,
-  quickStartDelay,
-  showLinesByTheirStart,
-  titleScreenDelay,
-  unstagger,
-} from "./adjustments";
-import {
-  endTrailingTimesAtLeads,
-  fadeInstrumentalScreens,
-  fadeLines,
-  giveWayToStoredPeriods,
-  sameHeight,
-  songOffset,
-} from "./screenSlots";
+import { songOffset } from "./screenSlots";
 import { withFallbackFonts } from "./fonts";
-import { wrapScreens } from "./lineRows";
-import { minimumLead } from "./lineLeads";
+import { layOutVoices } from "./subtitleLayout";
 import { FontLibrary } from "./textWidth";
 import {
   applyVoiceStyle,
@@ -57,7 +24,7 @@ import {
   shadowDrawn,
   VoiceStyleOverride,
 } from "./voiceStyle";
-import { isEqual, map, method, isNumber, range, sortBy, sum } from "lodash-es";
+import { map, method, isNumber, range } from "lodash-es";
 import { default as BuefyColor } from "buefy/src/utils/color";
 import type { RowStart, Scene, SceneLine, ScreenKind, SyllableKind } from "./scene";
 // This import must stay type-only,
@@ -821,7 +788,7 @@ export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing
  * Get the height of a block of slots, from the top of its first slot to the bottom of the glyphs in
  * its last slot.
  */
-function slotsHeight(slotCount: number, layout: LineLayout): number {
+export function slotsHeight(slotCount: number, layout: LineLayout): number {
   const { size } = layout.font;
   return (slotCount - 1) * (size * layout.lineSpacing) + size * GLYPH_BLOCK_RATIO;
 }
@@ -1286,7 +1253,10 @@ export function denormalizeTimestamps(
 }
 
 // Build the display parameters (one ASS style row's fields) for a style named `styleName`.
-function buildDisplayParams(formatParams: Object, styleName: string): Record<string, unknown> {
+export function buildDisplayParams(
+  formatParams: Object,
+  styleName: string,
+): Record<string, unknown> {
   const displayParams: Record<string, unknown> = {
     Name: styleName,
     Fontname: "Arial Narrow",
@@ -1326,7 +1296,7 @@ const TITLE_STYLE_NAMES = ["Title", "Artist"];
 /**
  * Get the options that each line of the title screen is drawn with: the title's, then the artist's.
  */
-function titleScreenOptions(options: KaraokeOptions): KaraokeOptions[] {
+export function titleScreenOptions(options: KaraokeOptions): KaraokeOptions[] {
   const title = applyVoiceStyle(options, options.titleStyle);
   return [title, applyVoiceStyle(title, options.artistStyle)];
 }
@@ -1710,101 +1680,8 @@ Format: ${EVENT_FIELDS.join(", ")}
   return assText;
 }
 
-/**
- * Each voice's screens as the automatic rules lay them out, before any stored display period applies.
- * Only the first voice gets the title screen.
- * The voices share one audio track, so when the title screen or a quick-start count-in delays it,
- * every voice moves by the same amount.
- */
-function createAutomaticScreens(
-  tracks: VoiceTrack[],
-  songDuration: number,
-  title: string,
-  artist: string,
-  fonts: FontLibrary,
-  refusedBelow: Set<Timestamp>[] = [],
-): LyricsScreen[][] {
-  // A voice with no lyrics yet has no screens, and the decorators below index into screens[0].
-  const firstStarts = (screensByVoice: LyricsScreen[][]) =>
-    screensByVoice
-      .filter((screens) => screens.length > 0)
-      .map(([first]) => first.lines[0].timestamp);
-
-  const compiled = tracks.map(({ segments }) =>
-    denormalizeTimestamps(compileLyricTimings(resolveStarts(segments)), songDuration),
-  );
-  const minLead = minimumLead(compiled);
-  const primary = tracks[0].options;
-  const quickStart = quickStartDelay(firstStarts(compiled), primary);
-  const counted = compiled.map((screens, i) => {
-    const { options } = tracks[i];
-    if (screens.length === 0 || options.countInMode === "none") {
-      return screens;
-    }
-    return addGapCountIns(addQuickStartCountIn(screens, options, quickStart), options);
-  });
-
-  const introLength = Math.min(...firstStarts(counted));
-  const duration = primary.titleScreenDuration ?? TITLE_SCREEN_DURATION;
-  const titled = primary.addTitleScreen && duration > 0 && counted[0].length > 0;
-  const screensByVoice = counted.map((screens, i) => {
-    const { options } = tracks[i];
-    if (screens.length === 0) {
-      return screens;
-    }
-    if (titled && i > 0) {
-      screens = delaySong(screens, titleScreenDelay(introLength, duration));
-    } else if (titled && primary.showTitle === false) {
-      screens = makeRoomForTitleScreen(screens, introLength, duration);
-    } else if (titled) {
-      screens = addTitleScreen(screens, title, artist, introLength, duration);
-    }
-    wrapScreens(screens, options, titleScreenOptions(options), fonts);
-    if (options.addStaggeredLines) {
-      screens = displayQuickLinesEarly(screens, options, minLead, refusedBelow[i]);
-    }
-    screens = addOverlappingCountIns(screens, options);
-    if (tracks.length === 1 && options.instrumentalThreshold > 0) {
-      screens = addIntroInstrumentalScreen(screens, options, titled ? duration : 0);
-      screens = addInstrumentalScreens(screens, options);
-    }
-    return screens;
-  });
-  return tracks.length > 1
-    ? addSharedInstrumentalScreens(screensByVoice, primary, titled ? duration : 0)
-    : screensByVoice;
-}
-
-/**
- * One voice's screens with its stored display periods applied.
- * Unlike `layOutVoices`, this leaves automatic periods that overlap a stored one as they are.
- */
-export function createScreens(
-  segments: TimedSegment[],
-  songDuration: number,
-  title: string,
-  artist: string,
-  options: KaraokeOptions,
-  fonts: FontLibrary = new FontLibrary(),
-): LyricsScreen[] {
-  let [screens] = createAutomaticScreens(
-    [{ voice: "", segments, options }],
-    songDuration,
-    title,
-    artist,
-    fonts,
-  );
-  screens = showLinesByTheirStart(screens);
-  if (options.useStoredDisplayPeriods) {
-    screens = applyStoredDisplayPeriods(screens);
-    endTitleScreenBy(screens, earliestStoredStart(screens));
-    screens = fitInstrumentalScreens(screens);
-  }
-  return screens;
-}
-
 // Derive the ASS style format params (font + colors + bold/italic) from karaoke options.
-function optionsToFormatParams(options: KaraokeOptions): Record<string, unknown> {
+export function optionsToFormatParams(options: KaraokeOptions): Record<string, unknown> {
   const primaryColor = options.color.primary;
   const secondaryColor = options.color.secondary;
   // An outline or shadow that isn't drawn is written fully transparent.
@@ -1866,332 +1743,6 @@ export interface VoiceTrack {
   voice: string;
   segments: TimedSegment[];
   options: KaraokeOptions;
-}
-
-// Turn an arbitrary voice id into a valid, unique ASS style name.
-function styleNameForVoice(index: number): string {
-  return `V${index}`;
-}
-
-/**
- * Check whether two screens are shown at the same time.
- */
-function screensOverlapInTime(a: LyricsScreen, b: LyricsScreen): boolean {
-  if (a.startTimestamp == null || b.startTimestamp == null) {
-    return false;
-  }
-  return shownFrom(a) < b.endTimestamp && shownFrom(b) < a.endTimestamp;
-}
-
-/**
- * When the screen's first line appears, which a line shown early puts before the screen's start.
- */
-function shownFrom(screen: LyricsScreen): Timestamp {
-  return Math.min(
-    screen.startTimestamp ?? 0,
-    ...screen.lines.flatMap((line) => line.customDisplayStartTime ?? []),
-  );
-}
-
-// Screens of one voice that share a lane.
-interface LaneUnit {
-  voice: number;
-  screens: LyricsScreen[];
-  // The height of the unit's tallest block.
-  need: number;
-  lane: Lane | null;
-}
-
-/**
- * Get the height of a screen's block, from the top of its first slot to the bottom of the glyphs in
- * its last slot.
- * The slots of a screen shown below the previous one that lie past the previous screen's slots count
- * twice, since its block is centred on the previous screen's slots.
- */
-function blockHeight(screen: LyricsScreen, options: KaraokeOptions): number {
-  const past = Math.max(0, screen.slots - (screen.positionAsSlotCount ?? screen.slots));
-  return slotsHeight(screen.slots + past, options);
-}
-
-/**
- * Group each voice's screens into units that share a lane: a screen, then the staggered screens and
- * the screens shown below the previous one after it, for as long as the unit and the screen both
- * overlap another voice.
- * A staggered screen's early lines only fill the slots left by the previous screen's lines
- * when both screens are in the same lane.
- * Following a staggered screen that overlaps no other voice into a lane would put every screen
- * staggered after it in that lane too, possibly down to the end of the song.
- */
-function laneUnits(renders: VoiceTrackRender[]): LaneUnit[] {
-  const units: LaneUnit[] = [];
-  renders.forEach(({ screens, options }, voice) => {
-    const others = renders.flatMap((render, other) => (other === voice ? [] : render.screens));
-    let unit: LaneUnit | undefined;
-    let unitOverlaps = false;
-    for (const screen of screens) {
-      const overlaps = others.some((other) => screensOverlapInTime(screen, other));
-      if (unit && (screen.staggered || screen.earlyBelow) && overlaps && unitOverlaps) {
-        unit.screens.push(screen);
-        unit.need = Math.max(unit.need, blockHeight(screen, options));
-      } else {
-        unit = { voice, screens: [screen], need: blockHeight(screen, options), lane: null };
-        units.push(unit);
-        unitOverlaps = overlaps;
-      }
-    }
-  });
-  return units;
-}
-
-/**
- * Check whether a screen of `a` and a screen of `b` are shown at the same time.
- */
-function unitsOverlap(a: LaneUnit, b: LaneUnit): boolean {
-  return a.screens.some((screen) => b.screens.some((other) => screensOverlapInTime(screen, other)));
-}
-
-/**
- * Get the lane of `unit`, between the lanes of the voices above and below it.
- * Each voice that overlaps the unit gets the height its tallest overlapping block needs, plus an
- * equal share of the height left over. When the voices need more than the canvas, every share
- * shrinks in proportion.
- * A lane in `placed` stays where it is, so the unit's lane only takes the height those lanes leave.
- */
-function laneFor(unit: LaneUnit, overlapping: LaneUnit[], placed: Set<LaneUnit>): Lane {
-  const { height } = SUBTITLE_CANVAS;
-  const needs = new Map<number, number>([[unit.voice, unit.need]]);
-  for (const { voice, need } of overlapping) {
-    needs.set(voice, Math.max(needs.get(voice) ?? 0, need));
-  }
-  const voices = sortBy([...needs.keys()]);
-  const total = sum([...needs.values()]);
-  const share = (voice: number) =>
-    total <= height
-      ? needs.get(voice)! + (height - total) / voices.length
-      : (needs.get(voice)! * height) / total;
-  let top = sum(voices.filter((voice) => voice < unit.voice).map(share));
-  let bottom = top + share(unit.voice);
-
-  const fixed = overlapping.flatMap((other) =>
-    other.lane && placed.has(other) ? [{ voice: other.voice, lane: other.lane }] : [],
-  );
-  const upper = Math.max(
-    0,
-    ...fixed.filter(({ voice }) => voice < unit.voice).map(({ lane }) => lane.top + lane.height),
-  );
-  const lower = Math.min(
-    height,
-    ...fixed.filter(({ voice }) => voice > unit.voice).map(({ lane }) => lane.top),
-  );
-  top = Math.max(top, upper);
-  bottom = Math.min(bottom, lower);
-  if (bottom - top < unit.need) {
-    // The lane grows around its middle, as far as the placed lanes allow.
-    const grown = Math.max(0, Math.min(unit.need, lower - upper));
-    top = Math.min(Math.max((top + bottom) / 2 - grown / 2, upper), lower - grown);
-    bottom = top + grown;
-  }
-  return { top: Math.round(top), height: Math.round(bottom) - Math.round(top) };
-}
-
-/**
- * Give a lane to each unit of screens that overlaps another voice, so that simultaneous voices
- * stack as separate blocks, the first voice on top, instead of libass's collision avoidance
- * interleaving them.
- * The lanes are placed in the order their units appear, and a lane never moves for a later one.
- * Any other screen keeps its full-height layout.
- * This runs on the automatic periods, before stored periods apply.
- * Return the units whose lane is lower than their block.
- */
-function assignVoiceLanes(renders: VoiceTrackRender[]): LaneUnit[] {
-  const units = laneUnits(renders);
-  const placed = new Set<LaneUnit>();
-  const appears = (unit: LaneUnit) => shownFrom(unit.screens[0]);
-  for (const unit of sortBy(units, [appears, ({ voice }) => voice])) {
-    const overlapping = units.filter(
-      (other) => other.voice !== unit.voice && unitsOverlap(unit, other),
-    );
-    if (overlapping.length > 0) {
-      unit.lane = laneFor(unit, overlapping, placed);
-    }
-    placed.add(unit);
-  }
-  for (const { screens, lane } of units) {
-    screens.forEach((screen) => (screen.lane = lane && { ...lane }));
-  }
-  // A staggered screen's early lines need the lane of the screen before it.
-  for (const render of renders) {
-    for (const [i, screen] of render.screens.entries()) {
-      const previous = render.screens[i - 1];
-      if (i > 0 && screen.staggered && !isEqual(previous.lane, screen.lane)) {
-        unstagger(previous, screen, render.options);
-      }
-    }
-  }
-  // Lane heights are rounded.
-  return units.filter(({ lane, need }) => lane && lane.height < need - 1);
-}
-
-/**
- * Get the screens shown below the previous screen that lack room once the voices have lanes.
- * Such a screen lacks room in another lane than the previous screen's, when its lane is lower than
- * its block or the previous screen's block, when a lane of another voice shown at the same time is
- * lower than that voice's block, or when one of its lines meets a line of another voice.
- */
-function screensBelowWithoutRoom(
-  renders: VoiceTrackRender[],
-  cramped: LaneUnit[],
-): { voice: number; singStart: Timestamp }[] {
-  const placed = renders.map(({ screens, options }) =>
-    screens
-      .filter(({ kind }) => kind === "lyrics")
-      .flatMap((screen) =>
-        screen.lines.map((line, i) => ({
-          screen,
-          start: displayStartOf(line, screen),
-          end: displayEndOf(line, screen),
-          ...screen.getLineBounds(i, options),
-        })),
-      ),
-  );
-  const found: { voice: number; singStart: Timestamp }[] = [];
-  renders.forEach(({ screens, options }, voice) => {
-    screens.forEach((screen, i) => {
-      if (i === 0 || !screen.earlyBelow) {
-        return;
-      }
-      const previous = screens[i - 1];
-      const lane = screen.lane?.height ?? Infinity;
-      // Lane heights are rounded.
-      const crowded =
-        Math.max(blockHeight(screen, options), blockHeight(previous, options)) > lane + 1 ||
-        cramped.some(
-          (unit) =>
-            unit.voice !== voice &&
-            unit.screens.some((other) => screensOverlapInTime(other, screen)),
-        );
-      const others = placed.filter((_, other) => other !== voice).flat();
-      const meets = placed[voice]
-        .filter((line) => line.screen === screen)
-        .some((line) =>
-          others.some(
-            (other) =>
-              sameHeight(line, other) &&
-              Math.min(line.end, other.end) - Math.max(line.start, other.start) > 0,
-          ),
-        );
-      if (!isEqual(previous.lane, screen.lane) || crowded || meets) {
-        found.push({ voice, singStart: screen.singStart });
-      }
-    });
-  });
-  return found;
-}
-
-// Each layout after the first refuses at least one more screen below the previous one.
-const MAX_LAYOUTS = 8;
-
-/**
- * Every voice's screens as the video lays them out, lanes included, in the order of `tracks`.
- * Heights come from the automatic periods and from the stored display starts that need room.
- * Otherwise stored periods only change when lines are shown.
- * A screen shown below the previous one that lacks room in the lanes is laid out again where its
- * own slots put it.
- */
-export function layOutVoices(
-  tracks: VoiceTrack[],
-  songDuration: number,
-  title: string,
-  artist: string,
-  fonts: FontLibrary = new FontLibrary(),
-): VoiceTrackRender[] {
-  const refusedBelow = tracks.map(() => new Set<Timestamp>());
-  for (let layout = 1; ; layout++) {
-    const { renders, cramped } = layOutVoicesOnce(
-      tracks,
-      songDuration,
-      title,
-      artist,
-      fonts,
-      refusedBelow,
-    );
-    const withoutRoom = screensBelowWithoutRoom(renders, cramped);
-    if (withoutRoom.length === 0 || layout === MAX_LAYOUTS) {
-      return renders;
-    }
-    withoutRoom.forEach(({ voice, singStart }) => refusedBelow[voice].add(singStart));
-  }
-}
-
-/**
- * Lay every voice's screens out once, never showing a screen of `refusedBelow` below the previous
- * screen. The sets hold the singing start of each refused screen, one set per voice.
- * Return the units whose lane is lower than their block too.
- */
-function layOutVoicesOnce(
-  tracks: VoiceTrack[],
-  songDuration: number,
-  title: string,
-  artist: string,
-  fonts: FontLibrary,
-  refusedBelow: Set<Timestamp>[],
-): { renders: VoiceTrackRender[]; cramped: LaneUnit[] } {
-  // The title and instrumental-break screens are global: only the primary voice draws them.
-  // Count-ins stay per voice.
-  const voiceTracks: VoiceTrack[] = tracks.map((track, index) => ({
-    ...track,
-    options: index === 0 ? track.options : { ...track.options, addTitleScreen: false },
-  }));
-  const screensByVoice =
-    tracks.length > 0
-      ? createAutomaticScreens(voiceTracks, songDuration, title, artist, fonts, refusedBelow)
-      : [];
-  const renders: VoiceTrackRender[] = voiceTracks.map(({ voice, options }, index) => {
-    // The primary voice shows its next screen from the end of the last one through a gap shorter
-    // than the threshold, and through every gap when breaks are off, as it does on its own.
-    const threshold = options.instrumentalThreshold;
-    const screens =
-      index > 0
-        ? deferScreenStarts(screensByVoice[index])
-        : tracks.length > 1 && threshold > 0
-          ? deferScreenStarts(screensByVoice[0], threshold)
-          : screensByVoice[0];
-    const styleName = styleNameForVoice(index);
-    return {
-      voice,
-      styleName,
-      displayParams: buildDisplayParams(optionsToFormatParams(options), styleName),
-      screens,
-      options,
-    };
-  });
-  const cramped = assignVoiceLanes(renders);
-  for (const render of renders) {
-    placeStaggeredScreens(render.screens, render.options);
-    render.screens = showLinesByTheirStart(render.screens);
-    if (render.options.useStoredDisplayPeriods) {
-      render.screens = applyStoredDisplayPeriods(render.screens);
-    }
-  }
-  // The title screen is global, so it gives way to every voice's stored periods.
-  const storedStarts = renders
-    .filter((render) => render.options.useStoredDisplayPeriods)
-    .map((render) => earliestStoredStart(render.screens))
-    .filter((start) => start !== undefined);
-  if (renders.length > 0 && storedStarts.length > 0) {
-    endTitleScreenBy(renders[0].screens, Math.min(...storedStarts));
-  }
-  giveWayToStoredPeriods(renders);
-  endTrailingTimesAtLeads(renders);
-  fadeLines(renders, songDuration);
-  for (const render of renders) {
-    render.screens = fitInstrumentalScreens(
-      render.screens,
-      renders.flatMap((other) => (other === render ? [] : other.screens)),
-    );
-    fadeInstrumentalScreens(render.screens);
-  }
-  return { renders, cramped };
 }
 
 export function createMultiVoiceAssFile(

@@ -5,15 +5,12 @@ import {
   addQuickStartCountIn,
   addGapCountIns,
   addOverlappingCountIns,
-  displayQuickLinesEarly,
   deferScreenStarts,
-  placeStaggeredScreens,
-  unstagger,
 } from "./adjustments";
+import { displayQuickLinesEarly, placeStaggeredScreens, unstagger } from "./staggeredLines";
 import {
   compileLyricTimings,
   createMultiVoiceAssFile,
-  createScreens,
   createStyledScene,
   denormalizeTimestamps,
   LyricEvent,
@@ -25,6 +22,7 @@ import {
   lineAssEvents,
   VerticalAlignment,
 } from "./timing";
+import { createScreens } from "./subtitleLayout";
 import { testLyrics, shortIntroTestEvents } from "./timing.spec";
 import { wrapScreens } from "./lineRows";
 import { HALF_FONTS } from "./testFonts";

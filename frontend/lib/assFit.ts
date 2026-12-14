@@ -11,10 +11,10 @@ import {
   DEFAULT_KARAOKE_OPTIONS,
   HighlightMode,
   KaraokeOptions,
-  layOutVoices,
   VerticalAlignment,
   VoiceTrack,
 } from "./timing";
+import { layOutVoices } from "./subtitleLayout";
 import { LINE_FADE } from "./screenSlots";
 import { TimedSegment } from "./timedSegments";
 import { VoiceId } from "./voices";

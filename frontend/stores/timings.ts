@@ -11,12 +11,12 @@ import { useHistoryStore } from "./history";
 import {
   createAssFile,
   createMultiVoiceAssFile,
-  layOutVoices,
   resolveStarts,
   DEFAULT_KARAOKE_OPTIONS,
   Segment,
   VoiceTrack,
 } from "@/lib/timing";
+import { layOutVoices } from "@/lib/subtitleLayout";
 import { LinePlacement, placeLines } from "@/lib/linePlacements";
 import { overlayPages } from "@/lib/overlayPages";
 import type { OverlayPage } from "@/lib/effects/layoutOverlay";

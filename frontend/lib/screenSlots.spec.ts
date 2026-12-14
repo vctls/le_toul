@@ -4,10 +4,10 @@ import {
   DEFAULT_KARAOKE_OPTIONS,
   denormalizeTimestamps,
   KaraokeOptions,
-  layOutVoices,
   LyricsLine,
   LyricsScreen,
 } from "./timing";
+import { layOutVoices } from "./subtitleLayout";
 import { TimedSegment } from "./timedSegments";
 import { endTrailingTimesAtLeads, LINE_FADE, titleFrameTime } from "./screenSlots";
 import { HALF_FONTS } from "./testFonts";

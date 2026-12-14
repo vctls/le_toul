@@ -8,12 +8,12 @@ import type { Box } from ".";
 import { SpriteDocument, spriteDocument } from "./spriteDocument";
 import {
   createStyledScene,
-  layOutVoices,
   renderAssDocument,
   SceneStyle,
   StyledScene,
   VoiceTrack,
 } from "@/lib/timing";
+import { layOutVoices } from "@/lib/subtitleLayout";
 
 const ID_LEVELS = 16;
 const ID_STEP = 255 / (ID_LEVELS - 1);

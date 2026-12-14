@@ -16,7 +16,6 @@ import {
   resolveStarts,
   parseLyrics,
   joinLyrics,
-  layOutVoices,
   displayText,
   Highlight,
   HighlightMode,
@@ -24,6 +23,7 @@ import {
   KaraokeSyllable,
   LineLayout,
 } from "./timing";
+import { layOutVoices } from "./subtitleLayout";
 import {
   LYRIC_MARKERS,
   DEFAULT_COUNT_IN_THRESHOLD,

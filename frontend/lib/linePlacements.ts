@@ -1,4 +1,5 @@
-import { layOutVoices, VoiceTrack } from "./timing";
+import { VoiceTrack } from "./timing";
+import { layOutVoices } from "./subtitleLayout";
 import { separableNeighbours, slotLines, songOffset } from "./screenSlots";
 import { FontLibrary } from "./textWidth";
 
