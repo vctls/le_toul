@@ -1063,6 +1063,21 @@ describe("fast lines display early by slot", () => {
         expect(next.staggered).toBe(true);
       });
 
+      it("leaves the lines that stay in place when spacers show the next screen's first line below them", () => {
+        const [, , screen, next] = layOutRows(
+          [
+            { text: "one\n", start: 1, end: 2 },
+            { text: "two\n\n", start: 2, end: 3 },
+            { text: "three\n", start: 3, end: 4 },
+            { text: "four\n\n", start: 4, end: 6 },
+            { text: "five", start: 6, end: 7, spacersBefore: 3 },
+          ],
+          1,
+        );
+        expect(slots(screen)).toEqual([0, 1]);
+        expect(bounds(next, 0).top).toBeGreaterThanOrEqual(bounds(screen, 1).bottom);
+      });
+
       it("leaves a screen alone when the next screen's first line has a stored display start once the screen starts", () => {
         const [, , screen, next] = layOutRows(
           [

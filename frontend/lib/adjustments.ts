@@ -760,7 +760,9 @@ function lowerStayingLines(
 ): void {
   const [previous, screen, next] = screens.slice(i - 1, i + 2);
   const last = screen.lines.length - 1;
-  const missing = next.endSlotOf(0) - screen.slotOf(firstStaying);
+  // The spacers before the next screen's first line are there to show that line lower,
+  // so they take no room above the lines that stay.
+  const missing = next.lines[0].rowCount - screen.slotOf(firstStaying);
   const free = (screen.positionAsSlotCount ?? screen.slots) - screen.endSlotOf(last);
   const grows = missing > free;
   const staying = range(firstStaying, screen.lines.length);
