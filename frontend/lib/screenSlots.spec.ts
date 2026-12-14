@@ -153,6 +153,23 @@ describe("fadeLines", () => {
   });
 });
 
+describe("giving way to stored periods", () => {
+  it("shows a line with its page when the glyphs of the line above reach into its row", () => {
+    const tight: KaraokeOptions = { ...options, lineSpacing: 1 };
+    const [, b] = lines(
+      layOut(
+        [
+          { text: "a\n", start: 1, end: 2 },
+          { text: "b", start: 5, end: 6, displayEnd: 7 },
+        ],
+        tight,
+      ),
+    );
+
+    expect(b.start).toBe(0);
+  });
+});
+
 describe("trailing times", () => {
   // Two screens of one line each, so the lines share a height.
   // "a" is sung from 1 to 2 and shown until 4.5, then "b" is shown from `bStart`.

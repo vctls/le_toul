@@ -1,3 +1,4 @@
+import { GLYPH_BLOCK_RATIO } from "@/constants";
 import { displayEndOf, displayStartOf } from "./adjustments";
 import {
   VerticalAlignment,
@@ -34,7 +35,9 @@ export function sameHeight(
 }
 
 /**
- * Every line of every voice on screens of the given kinds, placed as the video draws it.
+ * Get every line of every voice on screens of the given kinds, placed as the video draws it.
+ * A line ends at the bottom of its last row when its glyphs reach further, so that two lines in
+ * adjacent rows are never at the same height.
  */
 export function slotLines(
   renders: VoiceTrackRender[],
@@ -43,6 +46,7 @@ export function slotLines(
   return renders.flatMap((render, voice) => {
     const { size } = render.options.font;
     const stored = render.options.useStoredDisplayPeriods;
+    const overhang = Math.max(0, size * (GLYPH_BLOCK_RATIO - render.options.lineSpacing));
     return render.screens
       .filter((screen) => kinds.includes(screen.kind))
       .flatMap((screen) =>
@@ -64,7 +68,7 @@ export function slotLines(
             screen,
             voice,
             top,
-            bottom,
+            bottom: bottom - overhang,
             fixedStart: startStored ? displayStartOf(line, screen) : line.timestamp,
             fixedEnd: endStored ? displayEndOf(line, screen) : line.endTimestamp,
             startStored,
