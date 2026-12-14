@@ -7,6 +7,7 @@ import {
   addOverlappingCountIns,
   displayQuickLinesEarly,
   deferScreenStarts,
+  placeStaggeredScreens,
   unstagger,
 } from "./adjustments";
 import {
@@ -1049,12 +1050,25 @@ describe("fast lines display early by slot", () => {
         expect(next.staggered).toBe(false);
       });
 
-      it("leaves a screen alone when the next screen's first line has a stored display start", () => {
+      it("lowers the line that stays when the next screen's first line has a stored display start before the screen starts", () => {
         const [, , screen, next] = layOutRows(
           [
             { text: "one\n", start: 1, end: 2 },
             { text: "two\n\n", start: 2, end: 3 },
-            ...twoRowsNext(6, 5.8),
+            ...twoRowsNext(7.5, 5.8),
+          ],
+          1,
+        );
+        expect(slots(screen)).toEqual([0, 2]);
+        expect(next.staggered).toBe(true);
+      });
+
+      it("leaves a screen alone when the next screen's first line has a stored display start once the screen starts", () => {
+        const [, , screen, next] = layOutRows(
+          [
+            { text: "one\n", start: 1, end: 2 },
+            { text: "two\n\n", start: 2, end: 3 },
+            ...twoRowsNext(6, 6),
           ],
           1,
         );
@@ -1086,6 +1100,198 @@ describe("fast lines display early by slot", () => {
           expect(slots(screen)).toEqual([0, 1]);
           expect(next.staggered).toBe(false);
         });
+      });
+    });
+  });
+
+  describe("when the next screen's first line needs lead and no slot above it is free", () => {
+    const options: KaraokeOptions = { ...DEFAULT_OPTIONS, font: { name: "Half", size: 20 } };
+    const lineHeight = options.font.size * options.lineSpacing;
+    const bounds = (screen: LyricsScreen, i: number, boundsOptions: KaraokeOptions = options) =>
+      screen.getLineBounds(
+        i,
+        boundsOptions.font.size,
+        boundsOptions.verticalAlignment,
+        boundsOptions,
+      );
+    const layOut = (
+      segments: TimedSegment[],
+      minLead: number,
+      layoutOptions: KaraokeOptions = options,
+    ) => {
+      const screens = denormalizeTimestamps(
+        [new LyricsScreen(), ...compileLyricTimings(segments)],
+        20,
+      );
+      wrapScreens(screens, layoutOptions, [], HALF_FONTS);
+      return displayQuickLinesEarly(screens, layoutOptions, minLead);
+    };
+
+    describe("after a screen of one line", () => {
+      const [, first, second, third] = layOut(
+        [
+          { text: "one\n\n", start: 1, end: 4 },
+          { text: "two\n\n", start: 4.5, end: 6 },
+          { text: "three", start: 6.5, end: 8 },
+        ],
+        2,
+      );
+
+      it("shows the next screen below the line being sung, the minimum lead before its singing", () => {
+        expect(second.slotOf(0)).toBe(1);
+        expect(second.lines[0].customDisplayStartTime).toBe(2.5);
+        expect(bounds(second, 0).top).toBeGreaterThanOrEqual(bounds(first, 0).bottom);
+      });
+
+      it("gives the screen being sung a slot below its line, and keeps its line until it ends", () => {
+        expect(first.slots).toBe(2);
+        expect(bounds(second, 0).top).toBe(
+          first.getLineY(1, 20, options.verticalAlignment, options),
+        );
+        expect(first.lines[0].customDisplayEndTime).toBeUndefined();
+      });
+
+      it("shows the screen after that in the slot above, once the line there has left", () => {
+        expect(third.lines[0].customDisplayStartTime).toBe(4.5);
+        expect(bounds(third, 0).top).toBe(bounds(first, 0).top);
+      });
+    });
+
+    describe("after a staggered screen of one line", () => {
+      const [, first, second, third] = layOut(
+        [
+          { text: "zero\n", start: 1, end: 2 },
+          { text: "one\n\n", start: 2, end: 4 },
+          { text: "two\n\n", start: 4.5, end: 6 },
+          { text: "three\n", start: 6.5, end: 7 },
+          { text: "four", start: 7, end: 8 },
+        ],
+        2,
+      );
+
+      it("lays the staggered screen out on its own slots, clear of the line that stays", () => {
+        expect(second.staggered).toBe(true);
+        expect(second.slots).toBe(3);
+        expect(second.positionAsSlotCount).toBeUndefined();
+        expect(bounds(second, 0).bottom).toBeLessThanOrEqual(bounds(first, 1).top);
+      });
+
+      it("shows every line of the next screen below the line being sung at once", () => {
+        expect([third.slotOf(0), third.slotOf(1)]).toEqual([1, 2]);
+        expect(third.lines.map((line) => line.customDisplayStartTime)).toEqual([4.5, 4.5]);
+        expect(bounds(third, 0).top).toBe(
+          second.getLineY(1, 20, options.verticalAlignment, options),
+        );
+      });
+    });
+
+    describe("after a screen ended by spacers", () => {
+      const [, first, second, third] = layOut(
+        [
+          { text: "one\n\n", start: 1, end: 4, spacersAfter: 2 },
+          { text: "two\n\n", start: 4.5, end: 6 },
+          { text: "three", start: 6.5, end: 8 },
+        ],
+        2,
+      );
+
+      it("shows the next screen in a slot the spacers leave free, on the screen's layout", () => {
+        expect(first.slots).toBe(3);
+        expect([second.slotOf(0), second.positionAsSlotCount]).toEqual([1, 3]);
+      });
+
+      it("shows the screen after that in the slot above, once the line there has left", () => {
+        expect(third.lines[0].customDisplayStartTime).toBe(4.5);
+        expect(bounds(third, 0).top).toBe(bounds(first, 0).top);
+      });
+    });
+
+    it("lays the next screen out past the last slot when one more slot would move a line shown early onto the line above", () => {
+      const [, , second, third] = layOut(
+        [
+          { text: "one\n\n", start: 1, end: 4 },
+          { text: "two\n\n", start: 4.5, end: 6 },
+          { text: "three", start: 6.5, end: 8, spacersBefore: 1 },
+        ],
+        2,
+      );
+      expect(second.slots).toBe(2);
+      expect(third.slotOf(0)).toBe(2);
+      expect(bounds(third, 0).top).toBe(bounds(second, 0).top + lineHeight);
+      expect(third.lines[0].customDisplayStartTime).toBe(4.5);
+    });
+
+    it("keeps both screens' own layouts when spacers show the next screen's first line below the line being sung", () => {
+      const screens = layOut(
+        [
+          { text: "one\n\n", start: 1, end: 4 },
+          { text: "two", start: 4.5, end: 6, spacersBefore: 3 },
+        ],
+        2,
+      );
+      placeStaggeredScreens(screens, options);
+      const [, first, second] = screens;
+      expect(first.slots).toBe(1);
+      expect([second.slotOf(0), second.positionAsSlotCount]).toEqual([3, undefined]);
+      expect(second.lines[0].customDisplayStartTime).toBe(2.5);
+      expect(bounds(second, 0).top).toBeGreaterThanOrEqual(
+        first.getLineY(1, 20, options.verticalAlignment, options),
+      );
+    });
+
+    it("gives the screen being sung no slot for the spacers after the next screen's last line", () => {
+      const [, first, second] = layOut(
+        [
+          { text: "one\n\n", start: 1, end: 4 },
+          { text: "two\n\n", start: 4.5, end: 6, spacersAfter: 2 },
+          { text: "three", start: 6.5, end: 8 },
+        ],
+        2,
+      );
+      expect(first.slots).toBe(2);
+      expect(second.slotOf(0)).toBe(1);
+      expect(second.slotCount).toBe(4);
+    });
+
+    it("shows the next screen's first line early in its own slot when the screen doesn't fit below", () => {
+      // Rows 120 apart leave room for three slots, but not four.
+      const tall: KaraokeOptions = { ...options, lineSpacing: 6 };
+      const words = Array(24).fill("word").join(" ");
+      const [, first, second] = layOut(
+        [
+          { text: words + "\n\n", start: 1, end: 4 },
+          { text: "two", start: 4.5, end: 6 },
+        ],
+        2,
+        tall,
+      );
+      expect(first.lines[0].rowCount).toBe(3);
+      expect(first.slots).toBe(3);
+      expect(second.slotOf(0)).toBe(0);
+      expect(second.earlyBelow).toBe(false);
+      expect(second.lines[0].customDisplayStartTime).toBe(2.5);
+    });
+
+    describe("after a pause of more than two seconds", () => {
+      const pause = (displayStart?: number) =>
+        layOut(
+          [
+            { text: "one\n\n", start: 1, end: 4 },
+            { text: "two", start: 6.5, end: 7, displayStart },
+          ],
+          3,
+        );
+
+      it("shows the next screen when it starts, whatever the minimum lead", () => {
+        const [, , second] = pause();
+        expect(second.slotOf(0)).toBe(0);
+        expect(second.lines[0].customDisplayStartTime).toBeUndefined();
+      });
+
+      it("shows the next screen below the line being sung from a stored display start before the screen starts", () => {
+        const [, , second] = pause(3);
+        expect(second.slotOf(0)).toBe(1);
+        expect(second.lines[0].customDisplayStartTime).toBe(3);
       });
     });
   });

@@ -287,10 +287,7 @@ export function addOverlappingCountIns(
  * Whether the staggered-lines pass set the line's display start, and no stored one replaces it.
  */
 function isShownEarlyAutomatically(line: LyricsLine, options: KaraokeOptions): boolean {
-  return (
-    line.customDisplayStartTime !== undefined &&
-    !(options.useStoredDisplayPeriods && line.storedDisplayStart !== undefined)
-  );
+  return line.customDisplayStartTime !== undefined && !hasStoredStart(line, options);
 }
 
 // An early line's display start follows from the length of the line before it,
@@ -517,101 +514,230 @@ export function addTitleScreen(
  * Show the first lines of a screen early when it starts singing right after the previous screen.
  * An early line appears once the previous screen's first line that stays is three quarters sung,
  * or earlier to appear `minLead` before its own first sung syllable, once its slots are empty.
+ * A screen whose first line has to be shown before the screen starts, without a free slot above the
+ * previous screen's last line, is shown below that line instead.
+ * When it doesn't fit there, or when `refusedBelow` holds the singing start of its first line, its
+ * first line is shown early in its own slot, over any line there.
+ * After a longer pause in the singing, only a stored display start shows a line early.
  */
 export function displayQuickLinesEarly(
   screens: LyricsScreen[],
   displayOptions: KaraokeOptions,
   minLead: Timestamp,
+  refusedBelow: Set<Timestamp> = new Set(),
 ): LyricsScreen[] {
   // Skip the title screen and the last screen.
   for (let i = 1; i < screens.length - 1; i++) {
     const screen = screens[i];
     const nextScreen = screens[i + 1];
-    if (nextScreen.singStart - screen.singEnd > SCREEN_QUICK_START_THRESHOLD) {
+    const wanted = earlyStartWanted(screen, nextScreen, displayOptions, minLead);
+    const quick = nextScreen.singStart - screen.singEnd <= SCREEN_QUICK_START_THRESHOLD;
+    if (quick && staggerNextScreen(screens, i, displayOptions, minLead, wanted !== undefined)) {
       continue;
     }
-    // The lines that start in the first two slots leave early,
-    // or fewer, so that a line stays below them.
-    // The next screen's lines whose rows all lie above that line take their place,
-    // in the slots the leaving lines free and in the slots spacers hold.
-    const leaving = range(screen.lines.length - 1).filter(
-      (j) => screen.slotOf(j) < Math.min(2, screen.slotOf(screen.lines.length - 1)),
-    );
-    if (leaving.length > 0 && needsEarlyDisplay(screen, nextScreen, displayOptions, minLead)) {
-      lowerStayingLines(screens, i, leaving.length, displayOptions);
-    }
-    const lineAfterEarlyRemovals = screen.lines[leaving.length];
-    const leavingSlots = screen.slotOf(leaving.length);
-    const earlyDisplayLines = nextScreen.lines.filter(
-      (_, j) => nextScreen.endSlotOf(j) <= leavingSlots,
-    );
-    if (earlyDisplayLines.length === 0) {
+    if (wanted === undefined || !(quick || hasStoredStart(nextScreen.lines[0], displayOptions))) {
       continue;
     }
-    const singStart = lineAfterEarlyRemovals.singTimestamp;
-    const singDuration = lineAfterEarlyRemovals.endTimestamp - singStart;
-    const earlyDisplayTime = singStart + singDuration * 0.75;
-    // An early line waits until the leaving lines have been sung, even above them, since the two
-    // screens' slots don't always line up. Slots that only spacers hold are empty once the screen
-    // has started.
-    const slotsEmpty =
-      leaving.length > 0
-        ? screen.lines[leaving.length - 1].endTimestamp
-        : (screen.startTimestamp ?? 0);
-    // An early line is shown by its start at the latest.
-    const displayStarts = earlyDisplayLines.map((line) =>
-      Math.min(
-        earlyDisplayTime,
-        line.timestamp,
-        Math.max(slotsEmpty, line.singTimestamp - minLead),
-      ),
+    // The next screen waits until the screen has started, so the lines of the screen before are gone.
+    const start = Math.min(
+      nextScreen.lines[0].timestamp,
+      Math.max(screen.startTimestamp ?? 0, wanted),
     );
-    // Remove the leaving lines when the line after them is halfway done singing,
-    // or earlier for an early line to appear in their place.
-    const earlyRemovalTime = Math.min(singStart + singDuration * 0.5, ...displayStarts);
-    leaving.forEach((j) => {
-      screen.lines[j].customDisplayEndTime = earlyRemovalTime;
-    });
-
-    // TODO what if nextScreen.length == 2 and screen.length == 3?
-    nextScreen.earlySlots = leavingSlots;
-    placeStaggeredScreen(screens, i + 1, displayOptions);
-
-    earlyDisplayLines.forEach((line, j) => {
-      line.customDisplayStartTime = displayStarts[j];
-    });
+    if (refusedBelow.has(nextScreen.singStart) || !showBelow(screens, i, start, displayOptions)) {
+      nextScreen.lines[0].customDisplayStartTime = start;
+    }
   }
   return screens;
 }
 
 /**
- * Check whether the first line of `next` needs to be shown before `next` starts,
- * to get `minLead` or an overlapping count-in mark.
- * The mark can't start before the last line of `screen` is sung.
- * A line with a stored display start never needs an early display,
- * since the stored start replaces the automatic one.
+ * Show the lines of `screens[i + 1]` whose rows all lie above the line of `screens[i]` that stays,
+ * in the slots the leaving lines free and in the slots spacers hold.
+ * The lines that start in the first two slots leave early, or fewer, so that a line stays below them.
+ * Pass `makeRoom` as true when the next screen's first line has to be shown before that screen
+ * starts, so that the lines that stay move down for it. Pass false when that screen starts in time.
+ * Return whether the next screen's first line is shown early.
  */
-function needsEarlyDisplay(
+function staggerNextScreen(
+  screens: LyricsScreen[],
+  i: number,
+  displayOptions: KaraokeOptions,
+  minLead: Timestamp,
+  makeRoom: boolean,
+): boolean {
+  const screen = screens[i];
+  const nextScreen = screens[i + 1];
+  const leaving = range(screen.lines.length - 1).filter(
+    (j) => screen.slotOf(j) < Math.min(2, screen.slotOf(screen.lines.length - 1)),
+  );
+  if (leaving.length > 0 && makeRoom) {
+    lowerStayingLines(screens, i, leaving.length, displayOptions);
+  }
+  const lineAfterEarlyRemovals = screen.lines[leaving.length];
+  const leavingSlots = screen.slotOf(leaving.length);
+  const earlyDisplayLines = nextScreen.lines.filter(
+    (_, j) => nextScreen.endSlotOf(j) <= leavingSlots,
+  );
+  if (earlyDisplayLines.length === 0) {
+    return false;
+  }
+  const singStart = lineAfterEarlyRemovals.singTimestamp;
+  const singDuration = lineAfterEarlyRemovals.endTimestamp - singStart;
+  const earlyDisplayTime = singStart + singDuration * 0.75;
+  // An early line waits until the leaving lines have been sung, even above them, since the two
+  // screens' slots don't always line up. Slots that only spacers hold are empty once the screen
+  // has started.
+  const slotsEmpty =
+    leaving.length > 0
+      ? screen.lines[leaving.length - 1].endTimestamp
+      : (screen.startTimestamp ?? 0);
+  // An early line is shown by its start at the latest.
+  const displayStarts = earlyDisplayLines.map((line) =>
+    Math.min(earlyDisplayTime, line.timestamp, Math.max(slotsEmpty, line.singTimestamp - minLead)),
+  );
+  // Remove the leaving lines when the line after them is halfway done singing,
+  // or earlier for an early line to appear in their place.
+  const earlyRemovalTime = Math.min(singStart + singDuration * 0.5, ...displayStarts);
+  leaving.forEach((j) => {
+    screen.lines[j].customDisplayEndTime = earlyRemovalTime;
+  });
+
+  // TODO what if nextScreen.length == 2 and screen.length == 3?
+  nextScreen.earlySlots = leavingSlots;
+  placeStaggeredScreen(screens, i + 1, displayOptions);
+
+  earlyDisplayLines.forEach((line, j) => {
+    line.customDisplayStartTime = displayStarts[j];
+  });
+  return true;
+}
+
+/**
+ * Get the time by which the first line of `next` has to be shown, when that is before `next` starts.
+ * A stored display start sets that time.
+ * Otherwise the line needs `minLead`, and time for an overlapping count-in mark that starts once the
+ * last line of `screen` is being sung.
+ * Return undefined when `next` starts in time.
+ */
+function earlyStartWanted(
   screen: LyricsScreen,
   next: LyricsScreen,
   options: KaraokeOptions,
   minLead: Timestamp,
-): boolean {
+): Timestamp | undefined {
   const line = next.lines[0];
-  const start = next.startTimestamp ?? 0;
-  if (options.useStoredDisplayPeriods && line.storedDisplayStart !== undefined) {
-    return false;
+  let wanted = line.singTimestamp - minLead;
+  if (hasStoredStart(line, options)) {
+    wanted = line.storedDisplayStart!;
+  } else if (mayGetOverlappingCountIn(line, 0, options)) {
+    const [mark] = countInMarks(options, countInMarkTexts(options), 1, line.timestamp);
+    if (mark.timestamp >= screen.lines[screen.lines.length - 1].singTimestamp) {
+      wanted = Math.min(wanted, mark.timestamp);
+    }
   }
-  if (line.singTimestamp - start < minLead) {
+  return wanted < (next.startTimestamp ?? 0) ? wanted : undefined;
+}
+
+/**
+ * Check whether the line's stored display start replaces its automatic one.
+ */
+function hasStoredStart(line: LyricsLine, options: KaraokeOptions): boolean {
+  return options.useStoredDisplayPeriods && line.storedDisplayStart !== undefined;
+}
+
+/**
+ * Show every line of `screens[i + 1]` from `start`, below the last line of `screens[i]`.
+ * The next screen's lines move down past that line, and the next screen is laid out on the
+ * screen's slots.
+ * A screen that lacks slots for the next screen's lines gets them, which lays it out on its own
+ * slots and moves its block. The spacers after the next screen's last line take no slot of the
+ * screen.
+ * A screen whose early lines would then meet a line the previous screen still shows keeps its
+ * slots, and the next screen's last lines lie past its last slot.
+ * A screen that lacks slots keeps its block when the next screen's own layout already puts the
+ * next screen's first line below the screen's last line. The next screen then keeps its own layout.
+ * Return false, with nothing changed, when a line would leave the canvas.
+ */
+function showBelow(
+  screens: LyricsScreen[],
+  i: number,
+  start: Timestamp,
+  options: KaraokeOptions,
+): boolean {
+  const [previous, screen, next] = screens.slice(i - 1, i + 2);
+  const { size } = options.font;
+  const alignment = options.verticalAlignment;
+  const last = screen.lines.length - 1;
+  const shift = Math.max(0, screen.endSlotOf(last) - next.slotOf(0));
+  const linesEnd = next.endSlotOf(next.lines.length - 1) + shift;
+  const grows = linesEnd > (screen.positionAsSlotCount ?? screen.slots);
+  if (
+    grows &&
+    next.getLineY(next.slotOf(0), size, alignment, options) >=
+      screen.getLineY(screen.endSlotOf(last), size, alignment, options)
+  ) {
+    next.earlyBelow = true;
+    next.belowInOwnLayout = true;
+    next.lines.forEach((line) => (line.customDisplayStartTime = start));
     return true;
   }
-  if (!mayGetOverlappingCountIn(line, 0, options)) {
+  const before = {
+    screenSlotCount: screen.slotCount,
+    screenPositionAsSlotCount: screen.positionAsSlotCount,
+    slotCount: next.slotCount,
+    positionAsSlotCount: next.positionAsSlotCount,
+    lineSlots: next.lines.map((line) => line.slot),
+  };
+  const lineSlots = next.lines.map((_, j) => next.slotOf(j) + shift);
+  if (grows) {
+    growScreen(previous, screen, linesEnd, options);
+  }
+  next.lines.forEach((line, j) => (line.slot = lineSlots[j]));
+  next.slotCount = next.slots + shift;
+  next.earlyBelow = true;
+  placeScreenBelow(screens, i + 1);
+  if (!linesOnCanvas(next, options)) {
+    screen.slotCount = before.screenSlotCount;
+    screen.positionAsSlotCount = before.screenPositionAsSlotCount;
+    next.slotCount = before.slotCount;
+    next.positionAsSlotCount = before.positionAsSlotCount;
+    next.lines.forEach((line, j) => (line.slot = before.lineSlots[j]));
+    next.earlyBelow = false;
     return false;
   }
-  const [mark] = countInMarks(options, countInMarkTexts(options), 1, line.timestamp);
-  return (
-    mark.timestamp < start && mark.timestamp >= screen.lines[screen.lines.length - 1].singTimestamp
-  );
+  next.lines.forEach((line) => (line.customDisplayStartTime = start));
+  return true;
+}
+
+/**
+ * Give `screen` `slots` slots, laid out on its own slots,
+ * unless its lines would then leave the canvas or its early lines would meet a line `previous`
+ * still shows.
+ */
+function growScreen(
+  previous: LyricsScreen,
+  screen: LyricsScreen,
+  slots: number,
+  options: KaraokeOptions,
+): void {
+  const { slotCount, positionAsSlotCount } = screen;
+  screen.slotCount = slots;
+  // A screen laid out as the previous screen now has more slots than that layout,
+  // so it takes its own.
+  screen.positionAsSlotCount = undefined;
+  if (!fitsAfterGrowing(previous, screen, options)) {
+    screen.slotCount = slotCount;
+    screen.positionAsSlotCount = positionAsSlotCount;
+  }
+}
+
+/**
+ * Lay a screen shown below the previous screen out on the previous screen's slots.
+ */
+function placeScreenBelow(screens: LyricsScreen[], i: number): void {
+  const screen = screens[i];
+  const slots = screens[i - 1].positionAsSlotCount ?? screens[i - 1].slots;
+  screen.positionAsSlotCount = slots !== screen.slots ? slots : undefined;
 }
 
 /**
@@ -661,22 +787,28 @@ function lowerStayingLines(
  * Check whether the lines of `screen` lie on the canvas,
  * and whether its early lines stay clear of the lines `previous` shows until it ends.
  */
-function fitsAfterGrowing(
-  previous: LyricsScreen,
-  screen: LyricsScreen,
-  options: KaraokeOptions,
-): boolean {
-  const bounds = (s: LyricsScreen, j: number) =>
-    s.getLineBounds(j, options.font.size, options.verticalAlignment, options);
-  const lines = range(screen.lines.length).map((j) => bounds(screen, j));
-  if (lines.some(({ top, bottom }) => top < 0 || bottom > SUBTITLE_CANVAS.height)) {
+function fitsAfterGrowing(previous: LyricsScreen, screen: LyricsScreen, options: KaraokeOptions): boolean {
+  if (!linesOnCanvas(screen, options)) {
     return false;
   }
-  const early = lines.filter((_, j) => screen.showsEarly(j));
+  const bounds = (s: LyricsScreen, j: number) =>
+    s.getLineBounds(j, options.font.size, options.verticalAlignment, options);
+  const early = range(screen.lines.length)
+    .filter((j) => screen.showsEarly(j))
+    .map((j) => bounds(screen, j));
   const kept = range(previous.lines.length)
     .filter((j) => !previous.leavesEarlyFor(j, screen))
     .map((j) => bounds(previous, j));
   return !early.some((line) => kept.some((other) => sameHeight(line, other)));
+}
+
+/**
+ * Check whether the lines of `screen` lie on the canvas.
+ */
+function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
+  return range(screen.lines.length)
+    .map((j) => screen.getLineBounds(j, options.font.size, options.verticalAlignment, options))
+    .every(({ top, bottom }) => top >= 0 && bottom <= SUBTITLE_CANVAS.height);
 }
 
 /**
@@ -686,6 +818,8 @@ function fitsAfterGrowing(
  * If the previous screen is laid out that way too, its lines that stay until it ends may return to
  * its own layout, so that this screen keeps its own.
  * Otherwise every screen after a taller one would keep the taller one's layout.
+ * The lines of a previous screen shown below the screen before it never return, since every one of
+ * those lines is shown early.
  */
 function placeStaggeredScreen(screens: LyricsScreen[], i: number, options: KaraokeOptions): void {
   const previous = screens[i - 1];
@@ -700,6 +834,7 @@ function placeStaggeredScreen(screens: LyricsScreen[], i: number, options: Karao
   }
   if (
     previous.positionAsSlotCount !== undefined &&
+    !previous.earlyBelow &&
     settleStayingLines(screens[i - 2], previous, screen, options)
   ) {
     return;
@@ -777,7 +912,8 @@ export function unstagger(
 }
 
 /**
- * Place every staggered screen again, once voice lanes have moved the blocks.
+ * Place every staggered screen and every screen shown below the previous one again, once voice lanes
+ * have moved the blocks.
  * A screen in a lane is centred in it whatever the alignment, so the first placement no longer holds.
  * A screen settled by the first placement stays settled, which fits any placement of the next one.
  */
@@ -785,6 +921,8 @@ export function placeStaggeredScreens(screens: LyricsScreen[], options: KaraokeO
   for (const [i, screen] of screens.entries()) {
     if (i > 0 && screen.staggered) {
       placeStaggeredScreen(screens, i, options);
+    } else if (i > 0 && screen.earlyBelow && !screen.belowInOwnLayout) {
+      placeScreenBelow(screens, i);
     }
   }
 }
@@ -835,9 +973,7 @@ function countInEarliestStart(
   screen: LyricsScreen,
   options: KaraokeOptions,
 ): Timestamp {
-  return options.useStoredDisplayPeriods && line.storedDisplayStart !== undefined
-    ? line.storedDisplayStart
-    : displayStartOf(line, screen);
+  return hasStoredStart(line, options) ? line.storedDisplayStart! : displayStartOf(line, screen);
 }
 
 export function displayEndOf(line: LyricsLine, screen: LyricsScreen): Timestamp {

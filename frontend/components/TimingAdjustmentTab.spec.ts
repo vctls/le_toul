@@ -563,10 +563,11 @@ describe("TimingAdjustmentTab shortcuts", () => {
       const wrapper = mountTab();
       useMediaStore().songDuration = 30;
       useLyricsStore().setLyrics("hello\n\nworld");
+      // Short syllables keep the minimum lead under the pause, so "world" is shown in its own slot.
       useTimingsStore().setAllSegments({
         [DEFAULT_VOICE_ID]: [
-          { text: "hello\n\n", start: 1, end: 2 },
-          { text: "world", start: 3, end: 4 },
+          { text: "hello\n\n", start: 1, end: 1.2 },
+          { text: "world", start: 3, end: 3.2 },
         ],
       });
       wrapper.vm.setMode("lines");

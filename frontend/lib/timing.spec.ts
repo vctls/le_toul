@@ -1477,6 +1477,73 @@ describe("multi-voice vertical lanes", () => {
       expect(third).toEqual(second);
       expect(lead.screens[2].staggered).toBe(true);
     });
+
+    it("keeps a screen shown below the screen before it in that screen's lane while both overlap other voices", () => {
+      const [lead] = layOutVoices(
+        [
+          {
+            voice: "lead",
+            // The early-display pass starts at the second screen, as if the first were a title.
+            segments: [
+              { text: "zero\n\n", start: 0.5, end: 1 },
+              { text: "one\n\n", start: 1, end: 4 },
+              { text: "two", start: 4.5, end: 6 },
+            ],
+            options: { ...plain, addStaggeredLines: true },
+          },
+          sungOnce("x", 3.5),
+        ],
+        60,
+        "",
+        "",
+      );
+      const [, first, second] = lead.screens;
+      const bounds = (screen: LyricsScreen) =>
+        screen.getLineBounds(0, plain.font.size, plain.verticalAlignment, plain);
+
+      expect(second.earlyBelow).toBe(true);
+      expect(second.verticalZone).toEqual(first.verticalZone);
+      expect(bounds(second).top).toBeGreaterThanOrEqual(bounds(first).bottom);
+    });
+
+    it("shows a screen in its own slots when showing it below would leave another voice a lane lower than its block", () => {
+      // The choir's eight lines and the lead's three slots need more than the canvas.
+      const choirLines = 8;
+      const [lead, choir] = layOutVoices(
+        [
+          {
+            voice: "lead",
+            segments: [
+              { text: "zero\n\n", start: 0.5, end: 1 },
+              { text: "one\n\n", start: 1, end: 4 },
+              { text: "two\n", start: 4.5, end: 5 },
+              { text: "three", start: 5, end: 6 },
+            ],
+            options: { ...plain, addStaggeredLines: true },
+          },
+          {
+            voice: "choir",
+            segments: Array.from({ length: choirLines }, (_, i) => ({
+              text: i < choirLines - 1 ? `c${i}\n` : `c${i}`,
+              start: 1 + i,
+              end: 2 + i,
+            })),
+            options: plain,
+          },
+        ],
+        60,
+        "",
+        "",
+      );
+      const second = lead.screens[2];
+      const { size } = plain.font;
+      const choirNeed = (choirLines - 1) * size * plain.lineSpacing + size * GLYPH_BLOCK_RATIO;
+
+      expect(second.earlyBelow).toBe(false);
+      expect(second.slotOf(0)).toBe(0);
+      expect(second.lines[0].customDisplayStartTime).toBeLessThan(second.startTimestamp!);
+      expect(choir.screens[0].verticalZone!.height).toBeGreaterThanOrEqual(choirNeed - 1);
+    });
   });
 });
 

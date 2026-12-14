@@ -658,10 +658,11 @@ describe("Timings Store", () => {
       const timings = useTimingsStore();
       useMediaStore().songDuration = 30;
       useLyricsStore().setLyrics("a\n\nb");
+      // Short syllables keep the minimum lead under the pause, so "b" is shown in its own slot.
       timings.setAllSegments({
         [DEFAULT_VOICE_ID]: [
-          { text: "a\n\n", start: 1, end: 2, displayEnd: 4 },
-          { text: "b", start: 3, end: 4 },
+          { text: "a\n\n", start: 1, end: 1.2, displayEnd: 4 },
+          { text: "b", start: 3, end: 3.2 },
         ],
       });
 
