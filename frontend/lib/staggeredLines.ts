@@ -235,6 +235,8 @@ function placeScreenBelow(screens: LyricsScreen[], i: number): void {
  * A screen laid out as a taller screen gets none, since its block keeps the taller screen's slots.
  * Nothing moves when one of the moved lines is shown early,
  * since the early line could then meet a line of the screen before.
+ * Nothing moves when spacers come before the next screen's first line,
+ * since those spacers are there to show that line lower.
  */
 function lowerStayingLines(
   screens: LyricsScreen[],
@@ -244,13 +246,12 @@ function lowerStayingLines(
 ): void {
   const [previous, screen, next] = screens.slice(i - 1, i + 2);
   const last = screen.lines.length - 1;
-  // The spacers before the next screen's first line are there to show that line lower,
-  // so they take no room above the lines that stay.
   const missing = next.lines[0].rowCount - screen.slotOf(firstStaying);
   const free = (screen.positionAsSlotCount ?? screen.slots) - screen.endSlotOf(last);
   const grows = missing > free;
   const staying = range(firstStaying, screen.lines.length);
   if (
+    next.slotOf(0) > 0 ||
     missing <= 0 ||
     (grows && screen.positionAsSlotCount !== undefined) ||
     staying.some((j) => screen.showsEarly(j))
