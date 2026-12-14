@@ -281,6 +281,30 @@ describe("Settings Store", () => {
     });
   });
 
+  test("resets the count-in settings, and leaves the rest alone", () => {
+    window.localStorage.clear();
+    const settingsStore = useSettingsStore();
+    Object.assign(settingsStore.videoOptions, {
+      countInMode: "screen",
+      countInText: "123",
+      dynamicCountIns: false,
+      countInThreshold: 5,
+      countInDuration: 4,
+      highlightMode: "instant",
+    });
+
+    settingsStore.resetCountIns();
+
+    expect(settingsStore.videoOptions).toMatchObject({
+      countInMode: "line",
+      countInText: "",
+      dynamicCountIns: true,
+      countInThreshold: 3,
+      countInDuration: 2,
+      highlightMode: "instant",
+    });
+  });
+
   test("count-in duration is capped by the threshold", async () => {
     window.localStorage.clear();
     const settingsStore = useSettingsStore();

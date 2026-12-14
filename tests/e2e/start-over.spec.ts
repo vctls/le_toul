@@ -9,7 +9,9 @@ import {
   TabId,
   expectLyricsText,
   exactFieldFor,
+  fieldFor,
   openSettingsSection,
+  radioFor,
 } from "./utils";
 
 test.describe("Starting over", () => {
@@ -59,6 +61,24 @@ test.describe("Starting over", () => {
     await navigateToTab(page, TabId.Submit);
     await openSettingsSection(page, "Lyric Display");
     await expect(highlight).toHaveValue("sweep");
+  });
+
+  test("resets the count-in settings", async ({ page }) => {
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await navigateToTab(page, TabId.Submit);
+    await fieldFor(page, "Count-Ins").locator("label.button", { hasText: "Screen start" }).click();
+    const gap = fieldFor(page, "Count-In Gap").locator('input[type="number"]');
+    await gap.fill("1.5");
+    await gap.blur();
+
+    await page.getByRole("navigation").getByRole("button", { name: "Start Over" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
+
+    await expect(page).toHaveURL(/#song$/);
+    await page.reload();
+    await navigateToTab(page, TabId.Submit);
+    await expect(radioFor(page, "Count-Ins", "line")).toBeChecked();
+    await expect(gap).toHaveValue("3");
   });
 
   for (const resetsStyling of [false, true]) {
