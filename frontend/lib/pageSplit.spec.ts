@@ -36,9 +36,29 @@ describe("splitPages", () => {
     );
   });
 
-  test("breaks a page after the end of a sentence rather than after a comma", () => {
-    const text = "one two\nthree four,\nfive six.\nseven eight\nnine ten";
-    expect(splitPages(text, 2)).toBe("one two\nthree four,\nfive six.\n\nseven eight\nnine ten");
+  test("breaks a page after the end of a sentence", () => {
+    const text = "one two\nthree four\nfive six.\nseven eight\nnine ten";
+    expect(splitPages(text, 2)).toBe("one two\nthree four\nfive six.\n\nseven eight\nnine ten");
+  });
+
+  test("reads no sentence end in an ellipsis", () => {
+    const text = "one two\nthree four\nfive six...\nseven eight\nnine ten";
+    expect(splitPages(text, 2)).toBe("one two\nthree four\n\nfive six...\nseven eight\nnine ten");
+  });
+
+  test("starts a page at each run of lines repeated elsewhere in the song", () => {
+    const text = [
+      "first verse one",
+      "first verse two",
+      "first verse three",
+      "Chorus line one",
+      "Chorus line two",
+      "second verse one",
+      "second verse two",
+      "chorus line one,",
+      "chorus line two",
+    ].join("\n");
+    expect(pageLengths(splitPages(text, 2))).toEqual([3, 2, 2, 2]);
   });
 
   test("starts a page above the spacers and the voice tag of its first line", () => {

@@ -4,10 +4,11 @@ export type PageSize = 2 | 3 | 4;
 
 // Lyrics whose lines average this many letters or fewer get pages of four lines by default.
 const SHORT_LINE_LETTERS = 16;
-const SIZE_COST = 5;
-const PUNCTUATION_COST = 4;
-const SENTENCE_END = /[.!?;:…][\s"'»”’)\]]*$/;
-const COMMA_END = /,[\s"'»”’)\]]*$/;
+const SIZE_COST = 1;
+const REPEAT_START_BONUS = 3;
+const SENTENCE_END_BONUS = 1;
+// An ellipsis marks a line that runs on, so it is no sentence end.
+const SENTENCE_END = /(?<!\.\.)[.!?;:][\s"'»”’)\]]*$/;
 
 // The lyric lines between two page breaks.
 interface Block {
@@ -46,21 +47,49 @@ function blocks(lines: string[]): Block[] {
 }
 
 /**
- * Get the cost of a page break after `lyric`.
+ * Mark the lyric lines that start a run of two or more lines repeated elsewhere in the song.
+ * Lines are compared without case or punctuation.
+ * A run starts where the lines above the run and above its repeat differ.
  */
-function breakCost(lyric: string): number {
-  if (SENTENCE_END.test(lyric)) return -PUNCTUATION_COST;
-  if (COMMA_END.test(lyric)) return PUNCTUATION_COST;
-  return 0;
+function repeatStarts(lyrics: string[]): boolean[] {
+  const keys = lyrics.map((lyric) =>
+    lyric
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim(),
+  );
+  const same = (i: number, j: number) =>
+    i >= 0 && j >= 0 && i < keys.length && j < keys.length && keys[i] === keys[j];
+  return keys.map((_, i) =>
+    keys.some(
+      (_, j) =>
+        // Two lines and their repeat must not overlap.
+        Math.abs(i - j) >= 2 && same(i, j) && same(i + 1, j + 1) && !same(i - 1, j - 1),
+    ),
+  );
 }
 
 /**
- * Get the lengths of the cheapest pages of 2 to 4 lines for the lyric lines of a block. On a tie,
- * the pages closer to `size` come first.
+ * Get the cost of a page break after each of the song's lyric lines.
  */
-function pageLengths(lyrics: string[], size: PageSize): number[] {
+function breakCosts(lyrics: string[]): number[] {
+  const starts = repeatStarts(lyrics);
+  return lyrics.map((lyric, i) => {
+    let cost = 0;
+    if (starts[i + 1]) cost -= REPEAT_START_BONUS;
+    if (SENTENCE_END.test(lyric)) cost -= SENTENCE_END_BONUS;
+    return cost;
+  });
+}
+
+/**
+ * Get the lengths of the cheapest pages of 2 to 4 lines for a block,
+ * where a page break after line `i` costs `breakCosts[i]`.
+ * On a tie, the pages closer to `size` come first.
+ */
+function pageLengths(breakCosts: number[], size: PageSize): number[] {
   const lengths = [2, 3, 4].sort((a, b) => Math.abs(a - size) - Math.abs(b - size));
-  const n = lyrics.length;
+  const n = breakCosts.length;
   // cost[i] is the cost of the cheapest pages for the lines from i to the end, and end[i] is where
   // the first of those pages ends.
   const cost: number[] = Array(n + 1).fill(Infinity);
@@ -70,7 +99,7 @@ function pageLengths(lyrics: string[], size: PageSize): number[] {
     for (const length of lengths) {
       const next = i + length;
       if (next > n) continue;
-      const pageBreak = next < n ? breakCost(lyrics[next - 1]) : 0;
+      const pageBreak = next < n ? breakCosts[next - 1] : 0;
       const total = SIZE_COST * (length - size) ** 2 + pageBreak + cost[next];
       if (total < cost[i]) {
         cost[i] = total;
@@ -89,10 +118,15 @@ function pageLengths(lyrics: string[], size: PageSize): number[] {
  */
 export function splitPages(text: string, size: PageSize): string {
   const lines = text.split("\n");
+  const found = blocks(lines);
+  const costs = breakCosts(found.flatMap((block) => block.lyrics));
   const breaks = new Set<number>();
-  for (const block of blocks(lines)) {
+  let first = 0;
+  for (const block of found) {
+    const blockCosts = costs.slice(first, first + block.lyrics.length);
+    first += block.lyrics.length;
     let index = 0;
-    for (const length of pageLengths(block.lyrics, size).slice(0, -1)) {
+    for (const length of pageLengths(blockCosts, size).slice(0, -1)) {
       index += length;
       breaks.add(block.heads[index]);
     }
