@@ -54,9 +54,9 @@ export function slotLines(
           const title = screen.kind === "title";
           const { top, bottom } = screen.getLineBounds(
             lineInScreen,
-            size,
-            title ? VerticalAlignment.Middle : render.options.verticalAlignment,
-            render.options,
+            title
+              ? { ...render.options, verticalAlignment: VerticalAlignment.Middle }
+              : render.options,
           );
           const startStored = stored && line.storedDisplayStart !== undefined;
           // The title's end is only set when a stored display period cuts it short.

@@ -665,16 +665,13 @@ function showBelow(
   options: KaraokeOptions,
 ): boolean {
   const [previous, screen, next] = screens.slice(i - 1, i + 2);
-  const { size } = options.font;
-  const alignment = options.verticalAlignment;
   const last = screen.lines.length - 1;
   const shift = Math.max(0, screen.endSlotOf(last) - next.slotOf(0));
   const linesEnd = next.endSlotOf(next.lines.length - 1) + shift;
   const grows = linesEnd > (screen.positionAsSlotCount ?? screen.slots);
   if (
     grows &&
-    next.getLineY(next.slotOf(0), size, alignment, options) >=
-      screen.getLineY(screen.endSlotOf(last), size, alignment, options)
+    next.getLineY(next.slotOf(0), options) >= screen.getLineY(screen.endSlotOf(last), options)
   ) {
     next.earlyBelow = true;
     next.belowInOwnLayout = true;
@@ -793,8 +790,7 @@ function fitsAfter(previous: LyricsScreen, screen: LyricsScreen, options: Karaok
   if (!linesOnCanvas(screen, options)) {
     return false;
   }
-  const bounds = (s: LyricsScreen, j: number) =>
-    s.getLineBounds(j, options.font.size, options.verticalAlignment, options);
+  const bounds = (s: LyricsScreen, j: number) => s.getLineBounds(j, options);
   const early = range(screen.lines.length)
     .filter((j) => screen.showsEarly(j))
     .map((j) => bounds(screen, j));
@@ -809,7 +805,7 @@ function fitsAfter(previous: LyricsScreen, screen: LyricsScreen, options: Karaok
  */
 function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
   return range(screen.lines.length)
-    .map((j) => screen.getLineBounds(j, options.font.size, options.verticalAlignment, options))
+    .map((j) => screen.getLineBounds(j, options))
     .every(({ top, bottom }) => top >= 0 && bottom <= SUBTITLE_CANVAS.height);
 }
 
@@ -828,12 +824,8 @@ function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
 function placeStaggeredScreen(screens: LyricsScreen[], i: number, options: KaraokeOptions): void {
   const previous = screens[i - 1];
   const screen = screens[i];
-  const { size } = options.font;
-  const alignment = options.verticalAlignment;
   screen.positionAsSlotCount = undefined;
-  if (
-    previous.getLineY(0, size, alignment, options) >= screen.getLineY(0, size, alignment, options)
-  ) {
+  if (previous.getLineY(0, options) >= screen.getLineY(0, options)) {
     return;
   }
   if (
@@ -861,11 +853,9 @@ function settleStayingLines(
   next: LyricsScreen,
   options: KaraokeOptions,
 ): boolean {
-  const { size } = options.font;
-  const alignment = options.verticalAlignment;
   const placed = (s: LyricsScreen, chosen: (i: number) => boolean) =>
     s.lines
-      .map((line, i) => ({ line, i, ...s.getLineBounds(i, size, alignment, options) }))
+      .map((line, i) => ({ line, i, ...s.getLineBounds(i, options) }))
       .filter(({ i }) => chosen(i));
   const settledBefore = screen.settledFromSlot;
   screen.settledFromSlot = next.earlySlots;

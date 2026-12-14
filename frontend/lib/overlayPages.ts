@@ -15,9 +15,7 @@ export function overlayPages(renders: VoiceTrackRender[]): OverlayPage[] {
     const { size } = options.font;
     const pages = screens.filter(({ kind, lines }) => kind === "lyrics" && lines.length > 0);
     return pages.map((screen, page) => {
-      const slotTops = range(screen.slots).map((slot) =>
-        screen.getLineY(slot, size, options.verticalAlignment, options),
-      );
+      const slotTops = range(screen.slots).map((slot) => screen.getLineY(slot, options));
       const used = new Set(
         screen.lines.flatMap((_, i) => range(screen.slotOf(i), screen.endSlotOf(i))),
       );

@@ -812,11 +812,9 @@ function createTitleSeparator(title: LyricsLine, thickness: number): LyricsLine 
   return separator;
 }
 
-export type LineSpacing = Pick<KaraokeOptions, "lineSpacing" | "topMargin">;
-
-const DEFAULT_SPACING: LineSpacing = {
-  lineSpacing: DEFAULT_LINE_SPACING,
-  topMargin: DEFAULT_TOP_MARGIN,
+// The options that place a lyrics line on the canvas.
+export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing" | "topMargin"> & {
+  font: Pick<KaraokeOptions["font"], "size">;
 };
 
 export class LyricsScreen {
@@ -922,29 +920,21 @@ export class LyricsScreen {
   /**
    * Where the line is drawn, from the top of its first row to the bottom of the glyphs of its last.
    */
-  getLineBounds(
-    lineInScreen: number,
-    fontSize: number,
-    alignment: VerticalAlignment = VerticalAlignment.Middle,
-    spacing: LineSpacing = DEFAULT_SPACING,
-  ): { top: number; bottom: number } {
-    const y = (slot: number) => this.getLineY(slot, fontSize, alignment, spacing);
+  getLineBounds(lineInScreen: number, layout: LineLayout): { top: number; bottom: number } {
     return {
-      top: y(this.slotOf(lineInScreen)),
-      bottom: y(this.endSlotOf(lineInScreen) - 1) + fontSize * GLYPH_BLOCK_RATIO,
+      top: this.getLineY(this.slotOf(lineInScreen), layout),
+      bottom:
+        this.getLineY(this.endSlotOf(lineInScreen) - 1, layout) +
+        layout.font.size * GLYPH_BLOCK_RATIO,
     };
   }
 
   /**
    * The Y coordinate of the top of the line in the given slot.
    */
-  getLineY(
-    slot: number,
-    fontSize: number,
-    alignment: VerticalAlignment = VerticalAlignment.Middle,
-    spacing: LineSpacing = DEFAULT_SPACING,
-  ): number {
-    const lineHeight = fontSize * spacing.lineSpacing;
+  getLineY(slot: number, layout: LineLayout): number {
+    const fontSize = layout.font.size;
+    const lineHeight = fontSize * layout.lineSpacing;
     // The block is normally as tall as this screen's own slots, but a staggered screen is
     // positioned as if it had the previous screen's slot count (see positionAsSlotCount).
     const settled = slot >= (this.settledFromSlot ?? Infinity);
@@ -968,9 +958,9 @@ export class LyricsScreen {
         Math.min(this.middle - blockHeight / 2, SUBTITLE_CANVAS.height - drawnHeight),
       );
     } else {
-      switch (alignment) {
+      switch (layout.verticalAlignment) {
         case VerticalAlignment.Top:
-          firstLineTopMargin = fontSize * spacing.topMargin;
+          firstLineTopMargin = fontSize * layout.topMargin;
           break;
         case VerticalAlignment.Middle:
           firstLineTopMargin = this.middle - blockHeight / 2;
@@ -1452,11 +1442,12 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
       const rowTops =
         screen.kind === "title"
           ? screen.getTitleRowTops(fontSizes, options)
-          : screen.lines.map((_, i) =>
-              range(screen.slotOf(i), screen.endSlotOf(i)).map((slot) =>
-                screen.getLineY(slot, fontSizes[i], options.verticalAlignment, options),
-              ),
-            );
+          : screen.lines.map((_, i) => {
+              const layout = { ...options, font: { size: fontSizes[i] } };
+              return range(screen.slotOf(i), screen.endSlotOf(i)).map((slot) =>
+                screen.getLineY(slot, layout),
+              );
+            });
       const lines = [...screen.lines];
       const thickness = screen.getSeparatorThickness(options);
       if (thickness > 0) {
@@ -2072,7 +2063,7 @@ function screensBelowWithoutRoom(
           screen,
           start: displayStartOf(line, screen),
           end: displayEndOf(line, screen),
-          ...screen.getLineBounds(i, options.font.size, options.verticalAlignment, options),
+          ...screen.getLineBounds(i, options),
         })),
       ),
   );

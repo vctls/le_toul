@@ -22,6 +22,7 @@ import {
   HighlightMode,
   karaokeText,
   KaraokeSyllable,
+  LineLayout,
 } from "./timing";
 import {
   LYRIC_MARKERS,
@@ -76,6 +77,13 @@ const DEFAULT_OPTIONS: KaraokeOptions = {
 };
 
 const DEFAULT_FONT_SIZE = 22;
+
+/**
+ * Get the options that place lines of the given size, in the default spacing.
+ */
+function layoutOf(size: number, verticalAlignment = VerticalAlignment.Middle): LineLayout {
+  return { font: { size }, verticalAlignment, lineSpacing: 1.5, topMargin: 1.5 };
+}
 
 export const testLyrics = "Be bop_a lu bop\nShe's my ba/by\n\nAnd_here's_screen_two";
 const testEvents: LyricEvent[] = [
@@ -437,12 +445,12 @@ test("LyricScreen handles custom Y offset", () => {
   ]);
 
   // 2 lines: one 33 slot plus the last line's glyph block (22 * 1.12), centred on 144
-  expect(screen.getLineY(0, DEFAULT_FONT_SIZE)).toBe(115);
+  expect(screen.getLineY(0, layoutOf(DEFAULT_FONT_SIZE))).toBe(115);
 
   // Laid out as a 4-line block instead of its own 2, so it starts a line higher
   screen.positionAsSlotCount = 4;
-  expect(screen.getLineY(0, DEFAULT_FONT_SIZE)).toBe(82);
-  expect(screen.getLineY(1, DEFAULT_FONT_SIZE)).toBe(115);
+  expect(screen.getLineY(0, layoutOf(DEFAULT_FONT_SIZE))).toBe(82);
+  expect(screen.getLineY(1, layoutOf(DEFAULT_FONT_SIZE))).toBe(115);
 });
 
 test("LyricScreen respects vertical alignment", () => {
@@ -451,13 +459,17 @@ test("LyricScreen respects vertical alignment", () => {
     new LyricsLine([new LyricSegment("two", 2.0)]),
   ]);
 
-  expect(screen.getLineY(0, DEFAULT_FONT_SIZE)).toBe(115);
-  expect(screen.getLineY(0, DEFAULT_FONT_SIZE, VerticalAlignment.Top)).toBe(33);
-  expect(screen.getLineY(0, DEFAULT_FONT_SIZE, VerticalAlignment.Bottom)).toBe(288 - 33 * 3);
+  expect(screen.getLineY(0, layoutOf(DEFAULT_FONT_SIZE))).toBe(115);
+  expect(screen.getLineY(0, layoutOf(DEFAULT_FONT_SIZE, VerticalAlignment.Top))).toBe(33);
+  expect(screen.getLineY(0, layoutOf(DEFAULT_FONT_SIZE, VerticalAlignment.Bottom))).toBe(
+    288 - 33 * 3,
+  );
 
-  expect(screen.getLineY(1, DEFAULT_FONT_SIZE)).toBe(115 + 33);
-  expect(screen.getLineY(1, DEFAULT_FONT_SIZE, VerticalAlignment.Top)).toBe(33 * 2);
-  expect(screen.getLineY(1, DEFAULT_FONT_SIZE, VerticalAlignment.Bottom)).toBe(288 - 33 * 2);
+  expect(screen.getLineY(1, layoutOf(DEFAULT_FONT_SIZE))).toBe(115 + 33);
+  expect(screen.getLineY(1, layoutOf(DEFAULT_FONT_SIZE, VerticalAlignment.Top))).toBe(33 * 2);
+  expect(screen.getLineY(1, layoutOf(DEFAULT_FONT_SIZE, VerticalAlignment.Bottom))).toBe(
+    288 - 33 * 2,
+  );
 });
 
 describe("spacers", () => {
@@ -498,7 +510,9 @@ describe("spacers", () => {
       { text: "b", start: 2 },
     ]);
     const tops = (alignment: VerticalAlignment) =>
-      screen.lines.map((_, i) => screen.getLineY(screen.slotOf(i), DEFAULT_FONT_SIZE, alignment));
+      screen.lines.map((_, i) =>
+        screen.getLineY(screen.slotOf(i), layoutOf(DEFAULT_FONT_SIZE, alignment)),
+      );
     // Without the spacer, the lines sit at 115 and 148.
     expect(tops(VerticalAlignment.Middle)).toEqual([132, 165]);
     expect(tops(VerticalAlignment.Top)).toEqual([66, 99]);
@@ -538,7 +552,12 @@ test("LyricScreen follows the line spacing and top margin", () => {
   );
   // Gravity.kbp as kbp2video draws it at 1080p: slots at 60, 205, 350 and 495.
   const tops = [0, 1, 2, 3].map((slot) =>
-    screen.getLineY(slot, 28, VerticalAlignment.Top, { lineSpacing: 1.381, topMargin: 0.571 }),
+    screen.getLineY(slot, {
+      font: { size: 28 },
+      verticalAlignment: VerticalAlignment.Top,
+      lineSpacing: 1.381,
+      topMargin: 0.571,
+    }),
   );
   expect(tops).toEqual([60, 205, 350, 495].map((y) => Math.round((y * 288) / 1080)));
 });
@@ -1228,17 +1247,17 @@ describe("multi-voice vertical lanes", () => {
     const screen = new LyricsScreen([new LyricsLine([new LyricSegment("a", 1, 2)])]);
     screen.verticalZone = { top: 160, height: 160 };
     // 1 line, fontSize 20, lane middle 240: half a glyph block (20 * 1.12) above it
-    expect(screen.getLineY(0, 20)).toBe(229);
+    expect(screen.getLineY(0, layoutOf(20))).toBe(229);
   });
 
   it("keeps the staggered line-count correction inside a lane", () => {
     const screen = new LyricsScreen([new LyricsLine([new LyricSegment("a", 1, 2)])]);
     screen.verticalZone = { top: 0, height: 144 };
     // Lane middle 72. As its own 1-line block, fontSize 20 => half a glyph block above it
-    expect(screen.getLineY(0, 20)).toBe(61);
+    expect(screen.getLineY(0, layoutOf(20))).toBe(61);
     // Laid out as the 2-line block it displaces => the lane's top slot
     screen.positionAsSlotCount = 2;
-    expect(screen.getLineY(0, 20)).toBe(46);
+    expect(screen.getLineY(0, layoutOf(20))).toBe(46);
   });
 
   it("keeps a block taller than its lane inside the canvas", () => {
@@ -1246,7 +1265,7 @@ describe("multi-voice vertical lanes", () => {
     screen.slotCount = 5;
     screen.verticalZone = { top: 0, height: 100 };
     // Centred on the lane's middle, the 142.4 tall block would start 21 above the canvas.
-    expect(screen.getLineY(0, 20)).toBe(0);
+    expect(screen.getLineY(0, layoutOf(20))).toBe(0);
   });
 
   it("keeps a screen's spacers inside a lane", () => {
@@ -1256,7 +1275,7 @@ describe("multi-voice vertical lanes", () => {
     screen.slotCount = 2;
     screen.verticalZone = { top: 0, height: 144 };
     // The 2-slot block of the test above, with the line in its bottom slot
-    expect(screen.getLineY(screen.slotOf(0), 20)).toBe(46 + 30);
+    expect(screen.getLineY(screen.slotOf(0), layoutOf(20))).toBe(46 + 30);
   });
 
   it("puts a staggered line in the lane's top slot, not between the lines it replaces", () => {
@@ -1328,7 +1347,7 @@ describe("multi-voice vertical lanes", () => {
       "",
     );
     const bounds = (screen: LyricsScreen) =>
-      screen.lines.map((_, i) => screen.getLineBounds(i, 37, options.verticalAlignment, options));
+      screen.lines.map((_, i) => screen.getLineBounds(i, options));
     const [, tall, staggered] = a.screens;
 
     expect(staggered.staggered).toBe(true);
@@ -1498,8 +1517,7 @@ describe("multi-voice vertical lanes", () => {
         "",
       );
       const [, first, second] = lead.screens;
-      const bounds = (screen: LyricsScreen) =>
-        screen.getLineBounds(0, plain.font.size, plain.verticalAlignment, plain);
+      const bounds = (screen: LyricsScreen) => screen.getLineBounds(0, plain);
 
       expect(second.earlyBelow).toBe(true);
       expect(second.verticalZone).toEqual(first.verticalZone);

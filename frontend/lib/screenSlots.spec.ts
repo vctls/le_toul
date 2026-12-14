@@ -228,7 +228,7 @@ describe("trailing times", () => {
         line,
         start: displayStartOf(line, screen),
         end: displayEndOf(line, screen),
-        top: screen.getLineBounds(i, 20, rowOptions.verticalAlignment, rowOptions).top,
+        top: screen.getLineBounds(i, rowOptions).top,
       })),
     );
 

@@ -759,11 +759,8 @@ describe("fast lines display early by slot", () => {
 
   describe("after a taller screen", () => {
     const options = { ...DEFAULT_OPTIONS, verticalAlignment: VerticalAlignment.Middle };
-    const { size } = options.font;
     const tops = (screen: LyricsScreen) =>
-      screen.lines.map((_, i) =>
-        screen.getLineY(screen.slotOf(i), size, options.verticalAlignment, options),
-      );
+      screen.lines.map((_, i) => screen.getLineY(screen.slotOf(i), options));
     const [, taller, settling, next] = displayQuickLinesEarly(
       denormalizeTimestamps(
         [
@@ -808,8 +805,7 @@ describe("fast lines display early by slot", () => {
 
   it("lets the next screen's lines take the slots that only spacers hold", () => {
     const options = DEFAULT_OPTIONS;
-    const top = (screen: LyricsScreen, slot: number) =>
-      screen.getLineY(slot, options.font.size, options.verticalAlignment, options);
+    const top = (screen: LyricsScreen, slot: number) => screen.getLineY(slot, options);
     const [, first, second] = stagger([
       { text: "one\n", start: 1, spacersBefore: 2 },
       { text: "two\n\n", start: 2 },
@@ -823,8 +819,7 @@ describe("fast lines display early by slot", () => {
 
   it("keeps the next screen's own layout when its early lines clear the line that stays", () => {
     const options = DEFAULT_OPTIONS;
-    const bounds = (screen: LyricsScreen, i: number) =>
-      screen.getLineBounds(i, options.font.size, options.verticalAlignment, options);
+    const bounds = (screen: LyricsScreen, i: number) => screen.getLineBounds(i, options);
     const [, first, second] = stagger([
       { text: "one\n\n", start: 1, spacersBefore: 3 },
       { text: "two\n", start: 2 },
@@ -958,7 +953,7 @@ describe("fast lines display early by slot", () => {
     describe("when the next screen's first line takes more slots than leave", () => {
       const slots = (screen: LyricsScreen) => screen.lines.map((line) => line.slot);
       const bounds = (screen: LyricsScreen, i: number, rowOptions: KaraokeOptions = options) =>
-        screen.getLineBounds(i, rowOptions.font.size, rowOptions.verticalAlignment, rowOptions);
+        screen.getLineBounds(i, rowOptions);
       const layOutRows = (
         segments: TimedSegment[],
         minLead: number,
@@ -1137,12 +1132,7 @@ describe("fast lines display early by slot", () => {
     const options: KaraokeOptions = { ...DEFAULT_OPTIONS, font: { name: "Half", size: 20 } };
     const lineHeight = options.font.size * options.lineSpacing;
     const bounds = (screen: LyricsScreen, i: number, boundsOptions: KaraokeOptions = options) =>
-      screen.getLineBounds(
-        i,
-        boundsOptions.font.size,
-        boundsOptions.verticalAlignment,
-        boundsOptions,
-      );
+      screen.getLineBounds(i, boundsOptions);
     const layOut = (
       segments: TimedSegment[],
       minLead: number,
@@ -1174,9 +1164,7 @@ describe("fast lines display early by slot", () => {
 
       it("gives the screen being sung a slot below its line, and keeps its line until it ends", () => {
         expect(first.slots).toBe(2);
-        expect(bounds(second, 0).top).toBe(
-          first.getLineY(1, 20, options.verticalAlignment, options),
-        );
+        expect(bounds(second, 0).top).toBe(first.getLineY(1, options));
         expect(first.lines[0].customDisplayEndTime).toBeUndefined();
       });
 
@@ -1208,9 +1196,7 @@ describe("fast lines display early by slot", () => {
       it("shows every line of the next screen below the line being sung at once", () => {
         expect([third.slotOf(0), third.slotOf(1)]).toEqual([1, 2]);
         expect(third.lines.map((line) => line.customDisplayStartTime)).toEqual([4.5, 4.5]);
-        expect(bounds(third, 0).top).toBe(
-          second.getLineY(1, 20, options.verticalAlignment, options),
-        );
+        expect(bounds(third, 0).top).toBe(second.getLineY(1, options));
       });
     });
 
@@ -1263,9 +1249,7 @@ describe("fast lines display early by slot", () => {
       expect(first.slots).toBe(1);
       expect([second.slotOf(0), second.positionAsSlotCount]).toEqual([3, undefined]);
       expect(second.lines[0].customDisplayStartTime).toBe(2.5);
-      expect(bounds(second, 0).top).toBeGreaterThanOrEqual(
-        first.getLineY(1, 20, options.verticalAlignment, options),
-      );
+      expect(bounds(second, 0).top).toBeGreaterThanOrEqual(first.getLineY(1, options));
     });
 
     it("gives the screen being sung no slot for the spacers after the next screen's last line", () => {
