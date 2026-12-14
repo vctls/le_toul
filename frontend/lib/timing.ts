@@ -817,6 +817,15 @@ export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing
   font: Pick<KaraokeOptions["font"], "size">;
 };
 
+/**
+ * Get the height of a block of slots, from the top of its first slot to the bottom of the glyphs in
+ * its last slot.
+ */
+function slotsHeight(slotCount: number, layout: LineLayout): number {
+  const { size } = layout.font;
+  return (slotCount - 1) * (size * layout.lineSpacing) + size * GLYPH_BLOCK_RATIO;
+}
+
 export class LyricsScreen {
   lines: LyricsLine[];
   kind: ScreenKind = "lyrics";
@@ -944,15 +953,14 @@ export class LyricsScreen {
     // Centre on the glyphs rather than the slots, or the block sits half that slack too high.
     // Lanes use the same block as the screen,
     // so a voice doesn't jump when its screens start or stop overlapping another voice.
-    const blockHeight = (slotCount - 1) * lineHeight + fontSize * GLYPH_BLOCK_RATIO;
+    const blockHeight = slotsHeight(slotCount, layout);
     let firstLineTopMargin: number;
     // When confined to a lane (overlapping another voice), center the lines within the
     // lane regardless of the global alignment, so each voice stays a contiguous block.
     if (this.verticalZone) {
       // A block taller than its lane spills out of the lane, but stays inside the canvas, and so do
       // the lines of a screen shown below the previous one that lie past the block's last slot.
-      const drawnHeight =
-        (Math.max(slotCount, this.slots) - 1) * lineHeight + fontSize * GLYPH_BLOCK_RATIO;
+      const drawnHeight = slotsHeight(Math.max(slotCount, this.slots), layout);
       firstLineTopMargin = Math.max(
         0,
         Math.min(this.middle - blockHeight / 2, SUBTITLE_CANVAS.height - drawnHeight),
@@ -1027,9 +1035,6 @@ export class LyricsScreen {
     if (isNumber(this.startTimestamp)) {
       screen.startTimestamp = this.startTimestamp + adjustment;
     }
-    // else {
-    //   screen.startTimestamp = adjustment;
-    // }
     return screen;
   }
 
@@ -1131,10 +1136,6 @@ export class LyricsLine {
 
   get rowCount(): number {
     return 1 + this.segments.filter((segment) => segment.rowStart).length;
-  }
-
-  addSegmentToFront(newSegment: LyricSegment) {
-    this.segments.unshift(newSegment);
   }
 
   addSegmentsToFront(newSegments: LyricSegment[]) {
@@ -1706,19 +1707,6 @@ Format: ${EVENT_FIELDS.join(", ")}
   return assText;
 }
 
-function createSubtitles(
-  screens: LyricsScreen[],
-  options: KaraokeOptions,
-  formatParams: Object,
-  fonts: FontLibrary,
-): string {
-  const displayParams = buildDisplayParams(formatParams, "Default");
-  return renderAssDocument(
-    createStyledScene([{ voice: "", styleName: "Default", displayParams, screens, options }]),
-    fonts,
-  );
-}
-
 /**
  * Each voice's screens as the automatic rules lay them out, before any stored display period applies.
  * Only the first voice gets the title screen.
@@ -1846,6 +1834,9 @@ function optionsToFormatParams(options: KaraokeOptions): Record<string, unknown>
   return formatParams;
 }
 
+/**
+ * Write the ASS document of a single voice.
+ */
 export function createAssFile(
   segments: TimedSegment[],
   songDuration: number,
@@ -1853,8 +1844,7 @@ export function createAssFile(
   artist: string,
   options: KaraokeOptions,
   fonts: FontLibrary = new FontLibrary(),
-) {
-  // Entry point to subtitles. Creates an .ass file from the given info.
+): string {
   const [{ screens }] = layOutVoices(
     [{ voice: "", segments, options }],
     songDuration,
@@ -1862,7 +1852,11 @@ export function createAssFile(
     artist,
     fonts,
   );
-  return createSubtitles(screens, options, optionsToFormatParams(options), fonts);
+  const displayParams = buildDisplayParams(optionsToFormatParams(options), "Default");
+  return renderAssDocument(
+    createStyledScene([{ voice: "", styleName: "Default", displayParams, screens, options }]),
+    fonts,
+  );
 }
 
 export interface VoiceTrack {
@@ -1876,17 +1870,9 @@ function styleNameForVoice(index: number): string {
   return `V${index}`;
 }
 
-// Entry point for multi-voice subtitles. Each voice is rendered independently (its own lyrics, timings, and
-// style) and composited into one ASS file. This mirrors the core design choice (see frontend/lib/voices.ts):
-// a voice is a self-contained single-voice project, so we just run the normal `createScreens` per voice and
-// concatenate the resulting dialogue events into one document — ASS handles overlapping events natively,
-// which is exactly why independent voices compose cleanly here.
-//
-// The title and instrumental-break screens are genuinely global (one song, shown once), so only the FIRST
-// track contributes them, or else every voice would draw its own and they'd stack. Count-ins, by contrast,
-// stay PER VOICE — each voice gets its own "***" lead-in before its lines. An instrumental break only
-// fills the time when no voice sings, so `deferScreenStarts` stops a voice's text displaying from the
-// end of its previous line across a long gap while another voice sings.
+/**
+ * Check whether two screens are shown at the same time.
+ */
 function screensOverlapInTime(a: LyricsScreen, b: LyricsScreen): boolean {
   if (a.startTimestamp == null || b.startTimestamp == null) {
     return false;
@@ -1921,9 +1907,9 @@ interface LaneUnit {
  * The slots of a screen shown below the previous one that lie past the previous screen's slots count
  * twice, since its block is centred on the previous screen's slots.
  */
-function blockHeight(screen: LyricsScreen, { font, lineSpacing }: KaraokeOptions): number {
+function blockHeight(screen: LyricsScreen, options: KaraokeOptions): number {
   const past = Math.max(0, screen.slots - (screen.positionAsSlotCount ?? screen.slots));
-  return (screen.slots + past - 1) * font.size * lineSpacing + font.size * GLYPH_BLOCK_RATIO;
+  return slotsHeight(screen.slots + past, options);
 }
 
 /**
