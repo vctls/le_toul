@@ -821,6 +821,20 @@ describe("fast lines display early by slot", () => {
     expect([0, 1].map((slot) => top(second, slot))).toEqual([top(first, 0), top(first, 1)]);
   });
 
+  it("keeps the next screen's own layout when its early lines clear the line that stays", () => {
+    const options = DEFAULT_OPTIONS;
+    const bounds = (screen: LyricsScreen, i: number) =>
+      screen.getLineBounds(i, options.font.size, options.verticalAlignment, options);
+    const [, first, second] = stagger([
+      { text: "one\n\n", start: 1, spacersBefore: 3 },
+      { text: "two\n", start: 2 },
+      { text: "three", start: 3 },
+    ]);
+    expect(second.staggered).toBe(true);
+    expect(second.positionAsSlotCount).toBeUndefined();
+    expect(bounds(second, 1).bottom).toBeLessThanOrEqual(bounds(first, 0).top);
+  });
+
   describe("with a minimum lead", () => {
     const staggerWithLead = (segments: TimedSegment[], minLead: number) =>
       displayQuickLinesEarly(

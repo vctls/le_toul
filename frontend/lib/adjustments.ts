@@ -725,7 +725,7 @@ function growScreen(
   // A screen laid out as the previous screen now has more slots than that layout,
   // so it takes its own.
   screen.positionAsSlotCount = undefined;
-  if (!fitsAfterGrowing(previous, screen, options)) {
+  if (!fitsAfter(previous, screen, options)) {
     screen.slotCount = slotCount;
     screen.positionAsSlotCount = positionAsSlotCount;
   }
@@ -779,7 +779,7 @@ function lowerStayingLines(
     screen.lines[j].slot = screen.slotOf(j) + missing;
   }
   screen.slotCount = Math.max(screen.slots, screen.endSlotOf(last));
-  if (grows && !fitsAfterGrowing(previous, screen, options)) {
+  if (grows && !fitsAfter(previous, screen, options)) {
     staying.forEach((j, k) => (screen.lines[j].slot = slotsBefore[k]));
     screen.slotCount = slotCountBefore;
   }
@@ -789,7 +789,7 @@ function lowerStayingLines(
  * Check whether the lines of `screen` lie on the canvas,
  * and whether its early lines stay clear of the lines `previous` shows until it ends.
  */
-function fitsAfterGrowing(previous: LyricsScreen, screen: LyricsScreen, options: KaraokeOptions): boolean {
+function fitsAfter(previous: LyricsScreen, screen: LyricsScreen, options: KaraokeOptions): boolean {
   if (!linesOnCanvas(screen, options)) {
     return false;
   }
@@ -822,6 +822,8 @@ function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
  * Otherwise every screen after a taller one would keep the taller one's layout.
  * The lines of a previous screen shown below the screen before it never return, since every one of
  * those lines is shown early.
+ * A screen whose early lines clear every line the previous screen keeps also keeps its own layout,
+ * since the previous screen's first slots may hold only spacers.
  */
 function placeStaggeredScreen(screens: LyricsScreen[], i: number, options: KaraokeOptions): void {
   const previous = screens[i - 1];
@@ -839,6 +841,9 @@ function placeStaggeredScreen(screens: LyricsScreen[], i: number, options: Karao
     !previous.earlyBelow &&
     settleStayingLines(screens[i - 2], previous, screen, options)
   ) {
+    return;
+  }
+  if (fitsAfter(previous, screen, options)) {
     return;
   }
   screen.positionAsSlotCount = previous.positionAsSlotCount ?? previous.slots;
