@@ -162,7 +162,6 @@ describe("placeLines with staggered lines and voice lanes", () => {
   // Anna's second screen would show its first lines early, while her first screen is still displayed.
   // Ben's line puts only her first screen in a lane, so the second one stays out of it.
   const anna: TimedSegment[] = [
-    { text: "x\n\n", start: 1, end: 2 },
     { text: "a\n", start: 3, end: 3.9 },
     { text: "b\n", start: 4, end: 4.9 },
     { text: "c\n", start: 5, end: 5.9 },
@@ -192,8 +191,8 @@ describe("placeLines with staggered lines and voice lanes", () => {
       const lines = placements.Anna;
 
       expect(overlapping(lines)).toEqual(new Set());
+      expect(lines.get(4)?.top).toBe(alone.get(4)?.top);
       expect(lines.get(5)?.top).toBe(alone.get(5)?.top);
-      expect(lines.get(6)?.top).toBe(alone.get(6)?.top);
     });
   }
 });

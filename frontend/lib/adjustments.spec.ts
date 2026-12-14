@@ -80,6 +80,15 @@ const DEFAULT_ASS_OPTIONS = {
 };
 
 /**
+ * Get a title screen without lines, to put before the screens of a test.
+ */
+function emptyTitleScreen(): LyricsScreen {
+  const screen = new LyricsScreen();
+  screen.kind = "title";
+  return screen;
+}
+
+/**
  * The screens' Dialogue events, in the default style.
  */
 function assEvents(screens: LyricsScreen[]): string {
@@ -394,7 +403,7 @@ describe("overlapping count-ins", () => {
   // An empty first screen stands in for the title screen, which the staggered-lines pass skips.
   const staggered = (segments: TimedSegment[]) =>
     displayQuickLinesEarly(
-      denormalizeTimestamps([new LyricsScreen(), ...compileLyricTimings(segments)], 60.0),
+      denormalizeTimestamps([emptyTitleScreen(), ...compileLyricTimings(segments)], 60.0),
       options,
       0,
     );
@@ -670,7 +679,7 @@ test("addInstrumentalScreens skips gaps shorter than the threshold", () => {
 
 test("fast lines display early", () => {
   const screens = [
-    new LyricsScreen(), // ignored title screen
+    emptyTitleScreen(),
     new LyricsScreen([
       new LyricsLine([new LyricSegment("one", 1.0)]),
       new LyricsLine([new LyricSegment("two", 2.0)]),
@@ -687,10 +696,31 @@ test("fast lines display early", () => {
   expect(adjustedScreens[2].lines[0].customDisplayStartTime).toBe(2.75);
 });
 
+test("shows the second screen's first line early in a song without a title screen", () => {
+  const screens = [
+    new LyricsScreen([
+      new LyricsLine([new LyricSegment("one", 1.0)]),
+      new LyricsLine([new LyricSegment("two", 2.0)]),
+    ]),
+    new LyricsScreen([
+      new LyricsLine([new LyricSegment("three", 3.0)]),
+      new LyricsLine([new LyricSegment("four", 4.0)]),
+    ]),
+  ];
+  screens[0].startTimestamp = 0;
+  const [first, second] = displayQuickLinesEarly(
+    denormalizeTimestamps(screens, 4),
+    DEFAULT_OPTIONS,
+    0,
+  );
+  expect(first.lines[0].customDisplayEndTime).toBe(2.5);
+  expect(second.lines[0].customDisplayStartTime).toBe(2.75);
+});
+
 describe("fast lines display early by slot", () => {
   const stagger = (segments: TimedSegment[]) => {
     const screens = denormalizeTimestamps(
-      [new LyricsScreen(), ...compileLyricTimings(segments)],
+      [emptyTitleScreen(), ...compileLyricTimings(segments)],
       6,
     );
     return displayQuickLinesEarly(screens, DEFAULT_OPTIONS, 0);
@@ -725,7 +755,7 @@ describe("fast lines display early by slot", () => {
       ),
       options,
     );
-    const [, first, second] = displayQuickLinesEarly([new LyricsScreen(), ...screens], options, 0);
+    const [, first, second] = displayQuickLinesEarly([emptyTitleScreen(), ...screens], options, 0);
     expect(second.lines[0].timestamp).toBe(4.5);
     expect(first.lines[0].customDisplayEndTime).toBeUndefined();
     expect(second.staggered).toBe(false);
@@ -749,7 +779,7 @@ describe("fast lines display early by slot", () => {
       ),
       options,
     );
-    const [, first, second] = displayQuickLinesEarly([new LyricsScreen(), ...screens], options, 0);
+    const [, first, second] = displayQuickLinesEarly([emptyTitleScreen(), ...screens], options, 0);
     expect(first.lines[1].timestamp).toBe(2);
     expect(first.lines[0].customDisplayEndTime).toBe(3.5);
     expect(second.lines[0].customDisplayStartTime).toBe(3.75);
@@ -762,7 +792,7 @@ describe("fast lines display early by slot", () => {
     const [, taller, settling, next] = displayQuickLinesEarly(
       denormalizeTimestamps(
         [
-          new LyricsScreen(),
+          emptyTitleScreen(),
           ...compileLyricTimings([
             { text: "one\n", start: 1 },
             { text: "two\n", start: 2 },
@@ -831,7 +861,7 @@ describe("fast lines display early by slot", () => {
   describe("with a minimum lead", () => {
     const staggerWithLead = (segments: TimedSegment[], minLead: number) =>
       displayQuickLinesEarly(
-        denormalizeTimestamps([new LyricsScreen(), ...compileLyricTimings(segments)], 10),
+        denormalizeTimestamps([emptyTitleScreen(), ...compileLyricTimings(segments)], 10),
         DEFAULT_OPTIONS,
         minLead,
       );
@@ -912,7 +942,7 @@ describe("fast lines display early by slot", () => {
     const words = (count: number) => Array(count).fill("word").join(" ");
     const staggerRows = (segments: TimedSegment[]) => {
       const screens = denormalizeTimestamps(
-        [new LyricsScreen(), ...compileLyricTimings(segments)],
+        [emptyTitleScreen(), ...compileLyricTimings(segments)],
         6,
       );
       wrapScreens(screens, options, [], fonts);
@@ -958,7 +988,7 @@ describe("fast lines display early by slot", () => {
         rowOptions: KaraokeOptions = options,
       ) => {
         const screens = addGapCountIns(
-          denormalizeTimestamps([new LyricsScreen(), ...compileLyricTimings(segments)], 10),
+          denormalizeTimestamps([emptyTitleScreen(), ...compileLyricTimings(segments)], 10),
           rowOptions,
         );
         wrapScreens(screens, rowOptions, [], fonts);
@@ -1155,7 +1185,7 @@ describe("fast lines display early by slot", () => {
       layoutOptions: KaraokeOptions = options,
     ) => {
       const screens = denormalizeTimestamps(
-        [new LyricsScreen(), ...compileLyricTimings(segments)],
+        [emptyTitleScreen(), ...compileLyricTimings(segments)],
         20,
       );
       wrapScreens(screens, layoutOptions, [], HALF_FONTS);

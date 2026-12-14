@@ -30,10 +30,12 @@ export function displayQuickLinesEarly(
   minLead: Timestamp,
   refusedBelow: Set<Timestamp> = new Set(),
 ): LyricsScreen[] {
-  // Skip the title screen and the last screen.
-  for (let i = 1; i < screens.length - 1; i++) {
+  for (let i = 0; i < screens.length - 1; i++) {
     const screen = screens[i];
     const nextScreen = screens[i + 1];
+    if (screen.kind === "title") {
+      continue;
+    }
     const wanted = earlyStartWanted(screen, nextScreen, displayOptions, minLead);
     const quick = nextScreen.singStart - screen.singEnd <= SCREEN_QUICK_START_THRESHOLD;
     if (quick && staggerNextScreen(screens, i, displayOptions, minLead, wanted !== undefined)) {
@@ -161,7 +163,8 @@ function showBelow(
   start: Timestamp,
   options: KaraokeOptions,
 ): boolean {
-  const [previous, screen, next] = screens.slice(i - 1, i + 2);
+  const [screen, next] = screens.slice(i, i + 2);
+  const previous = i > 0 ? screens[i - 1] : undefined;
   const last = screen.lines.length - 1;
   const shift = Math.max(0, screen.endSlotOf(last) - next.slotOf(0));
   const linesEnd = next.endSlotOf(next.lines.length - 1) + shift;
@@ -200,7 +203,7 @@ function showBelow(
  * still shows.
  */
 function growScreen(
-  previous: LyricsScreen,
+  previous: LyricsScreen | undefined,
   screen: LyricsScreen,
   slots: number,
   options: KaraokeOptions,
@@ -244,7 +247,8 @@ function lowerStayingLines(
   firstStaying: number,
   options: KaraokeOptions,
 ): void {
-  const [previous, screen, next] = screens.slice(i - 1, i + 2);
+  const [screen, next] = screens.slice(i, i + 2);
+  const previous = i > 0 ? screens[i - 1] : undefined;
   const last = screen.lines.length - 1;
   const missing = next.lines[0].rowCount - screen.slotOf(firstStaying);
   const free = (screen.positionAsSlotCount ?? screen.slots) - screen.endSlotOf(last);
@@ -283,9 +287,17 @@ function saveSlots(screen: LyricsScreen): () => void {
 /**
  * Check whether the lines of `screen` lie on the canvas,
  * and whether its early lines stay clear of the lines `previous` shows until it ends.
+ * Pass `previous` as undefined when `screen` is the first screen.
  */
-function fitsAfter(previous: LyricsScreen, screen: LyricsScreen, options: KaraokeOptions): boolean {
-  return linesOnCanvas(screen, options) && !earlyLinesMeetKept(previous, screen, options);
+function fitsAfter(
+  previous: LyricsScreen | undefined,
+  screen: LyricsScreen,
+  options: KaraokeOptions,
+): boolean {
+  return (
+    linesOnCanvas(screen, options) &&
+    (previous === undefined || !earlyLinesMeetKept(previous, screen, options))
+  );
 }
 
 /**

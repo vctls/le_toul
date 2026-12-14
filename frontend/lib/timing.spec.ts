@@ -1502,9 +1502,7 @@ describe("multi-voice vertical lanes", () => {
         [
           {
             voice: "lead",
-            // The early-display pass starts at the second screen, as if the first were a title.
             segments: [
-              { text: "zero\n\n", start: 0.5, end: 1 },
               { text: "one\n\n", start: 1, end: 4 },
               { text: "two", start: 4.5, end: 6 },
             ],
@@ -1516,7 +1514,7 @@ describe("multi-voice vertical lanes", () => {
         "",
         "",
       );
-      const [, first, second] = lead.screens;
+      const [first, second] = lead.screens;
       const bounds = (screen: LyricsScreen) => screen.getLineBounds(0, plain);
 
       expect(second.earlyBelow).toBe(true);
@@ -1532,7 +1530,6 @@ describe("multi-voice vertical lanes", () => {
           {
             voice: "lead",
             segments: [
-              { text: "zero\n\n", start: 0.5, end: 1 },
               { text: "one\n\n", start: 1, end: 4 },
               { text: "two\n", start: 4.5, end: 5 },
               { text: "three", start: 5, end: 6 },
@@ -1553,7 +1550,7 @@ describe("multi-voice vertical lanes", () => {
         "",
         "",
       );
-      const second = lead.screens[2];
+      const second = lead.screens[1];
       const { size } = plain.font;
       const choirNeed = (choirLines - 1) * size * plain.lineSpacing + size * GLYPH_BLOCK_RATIO;
 
@@ -1710,6 +1707,42 @@ describe("multi-voice instrumental breaks", () => {
 
     expect(bars(renders)).toEqual([]);
     expect(renders[0].screens[1].startTimestamp).toBe(2);
+  });
+});
+
+describe("multi-voice staggered lines", () => {
+  const staggered: KaraokeOptions = {
+    ...DEFAULT_OPTIONS,
+    addTitleScreen: false,
+    countInMode: "none",
+    instrumentalThreshold: 0,
+    addStaggeredLines: true,
+  };
+  // Two screens of two lines, the second following the first closely enough to be staggered.
+  const twoScreens = (voice: string, start: number, options: KaraokeOptions) => ({
+    voice,
+    segments: ["one\n", "two\n\n", "three\n", "four"].map((text, i) => ({
+      text,
+      start: start + i,
+      end: start + i + 1,
+    })),
+    options,
+  });
+
+  it("staggers the first two lyrics screens of every voice", () => {
+    const [lead, backing] = layOutVoices(
+      [
+        twoScreens("lead", 1, { ...staggered, addTitleScreen: true }),
+        twoScreens("backing", 20, staggered),
+      ],
+      60,
+      "T",
+      "A",
+    );
+
+    expect(lead.screens.map((screen) => screen.kind)).toEqual(["title", "lyrics", "lyrics"]);
+    expect(lead.screens[2].staggered).toBe(true);
+    expect(backing.screens.map((screen) => screen.staggered)).toEqual([false, true]);
   });
 });
 
