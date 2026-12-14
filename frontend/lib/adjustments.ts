@@ -678,13 +678,8 @@ function showBelow(
     next.lines.forEach((line) => (line.customDisplayStartTime = start));
     return true;
   }
-  const before = {
-    screenSlotCount: screen.slotCount,
-    screenPositionAsSlotCount: screen.positionAsSlotCount,
-    slotCount: next.slotCount,
-    positionAsSlotCount: next.positionAsSlotCount,
-    lineSlots: next.lines.map((line) => line.slot),
-  };
+  const restoreScreen = saveSlots(screen);
+  const restoreNext = saveSlots(next);
   const lineSlots = next.lines.map((_, j) => next.slotOf(j) + shift);
   if (grows) {
     growScreen(previous, screen, linesEnd, options);
@@ -694,12 +689,8 @@ function showBelow(
   next.earlyBelow = true;
   placeScreenBelow(screens, i + 1);
   if (!linesOnCanvas(next, options)) {
-    screen.slotCount = before.screenSlotCount;
-    screen.positionAsSlotCount = before.screenPositionAsSlotCount;
-    next.slotCount = before.slotCount;
-    next.positionAsSlotCount = before.positionAsSlotCount;
-    next.lines.forEach((line, j) => (line.slot = before.lineSlots[j]));
-    next.earlyBelow = false;
+    restoreScreen();
+    restoreNext();
     return false;
   }
   next.lines.forEach((line) => (line.customDisplayStartTime = start));
@@ -717,14 +708,13 @@ function growScreen(
   slots: number,
   options: KaraokeOptions,
 ): void {
-  const { slotCount, positionAsSlotCount } = screen;
+  const restore = saveSlots(screen);
   screen.slotCount = slots;
   // A screen laid out as the previous screen now has more slots than that layout,
   // so it takes its own.
   screen.positionAsSlotCount = undefined;
   if (!fitsAfter(previous, screen, options)) {
-    screen.slotCount = slotCount;
-    screen.positionAsSlotCount = positionAsSlotCount;
+    restore();
   }
 }
 
@@ -770,16 +760,26 @@ function lowerStayingLines(
   ) {
     return;
   }
-  const slotsBefore = staying.map((j) => screen.lines[j].slot);
-  const slotCountBefore = screen.slotCount;
+  const restore = saveSlots(screen);
   for (const j of staying) {
     screen.lines[j].slot = screen.slotOf(j) + missing;
   }
   screen.slotCount = Math.max(screen.slots, screen.endSlotOf(last));
   if (grows && !fitsAfter(previous, screen, options)) {
-    staying.forEach((j, k) => (screen.lines[j].slot = slotsBefore[k]));
-    screen.slotCount = slotCountBefore;
+    restore();
   }
+}
+
+/**
+ * Save where the screen and its lines are laid out, and return a function that puts them back.
+ */
+function saveSlots(screen: LyricsScreen): () => void {
+  const { slotCount, positionAsSlotCount, settledFromSlot, earlyBelow } = screen;
+  const slots = screen.lines.map((line) => line.slot);
+  return () => {
+    Object.assign(screen, { slotCount, positionAsSlotCount, settledFromSlot, earlyBelow });
+    screen.lines.forEach((line, j) => (line.slot = slots[j]));
+  };
 }
 
 /**
@@ -787,26 +787,43 @@ function lowerStayingLines(
  * and whether its early lines stay clear of the lines `previous` shows until it ends.
  */
 function fitsAfter(previous: LyricsScreen, screen: LyricsScreen, options: KaraokeOptions): boolean {
-  if (!linesOnCanvas(screen, options)) {
-    return false;
-  }
-  const bounds = (s: LyricsScreen, j: number) => s.getLineBounds(j, options);
-  const early = range(screen.lines.length)
-    .filter((j) => screen.showsEarly(j))
-    .map((j) => bounds(screen, j));
-  const kept = range(previous.lines.length)
-    .filter((j) => !previous.leavesEarlyFor(j, screen))
-    .map((j) => bounds(previous, j));
-  return !early.some((line) => kept.some((other) => sameHeight(line, other)));
+  return linesOnCanvas(screen, options) && !earlyLinesMeetKept(previous, screen, options);
+}
+
+/**
+ * Check whether an early line of `screen` meets a line `previous` shows until it ends.
+ */
+function earlyLinesMeetKept(
+  previous: LyricsScreen,
+  screen: LyricsScreen,
+  options: KaraokeOptions,
+): boolean {
+  const kept = placedLines(previous, options, (j) => !previous.leavesEarlyFor(j, screen));
+  return placedLines(screen, options, (j) => screen.showsEarly(j)).some((line) =>
+    kept.some((other) => sameHeight(line, other)),
+  );
 }
 
 /**
  * Check whether the lines of `screen` lie on the canvas.
  */
 function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
-  return range(screen.lines.length)
-    .map((j) => screen.getLineBounds(j, options))
-    .every(({ top, bottom }) => top >= 0 && bottom <= SUBTITLE_CANVAS.height);
+  return placedLines(screen, options).every(
+    ({ top, bottom }) => top >= 0 && bottom <= SUBTITLE_CANVAS.height,
+  );
+}
+
+/**
+ * Get each line of `screen` that `chosen` accepts, with its index and where it is drawn.
+ */
+function placedLines(
+  screen: LyricsScreen,
+  options: KaraokeOptions,
+  chosen: (lineInScreen: number) => boolean = () => true,
+): { line: LyricsLine; i: number; top: number; bottom: number }[] {
+  return screen.lines.flatMap((line, i) =>
+    chosen(i) ? [{ line, i, ...screen.getLineBounds(i, options) }] : [],
+  );
 }
 
 /**
@@ -853,23 +870,23 @@ function settleStayingLines(
   next: LyricsScreen,
   options: KaraokeOptions,
 ): boolean {
-  const placed = (s: LyricsScreen, chosen: (i: number) => boolean) =>
-    s.lines
-      .map((line, i) => ({ line, i, ...s.getLineBounds(i, options) }))
-      .filter(({ i }) => chosen(i));
-  const settledBefore = screen.settledFromSlot;
+  const restore = saveSlots(screen);
   screen.settledFromSlot = next.earlySlots;
-  const staying = placed(screen, (i) => screen.slotOf(i) >= next.earlySlots);
-  const early = placed(next, (i) => next.showsEarly(i));
-  if (early.some((line) => staying.some((other) => sameHeight(line, other)))) {
-    screen.settledFromSlot = settledBefore;
+  if (earlyLinesMeetKept(screen, next, options)) {
+    restore();
     return false;
   }
-  const keptByBefore = placed(before, (i) => !before.leavesEarlyFor(i, screen));
-  for (const settled of staying) {
-    if (screen.showsEarly(settled.i) && keptByBefore.some((other) => sameHeight(settled, other))) {
+  const kept = placedLines(before, options, (i) => !before.leavesEarlyFor(i, screen));
+  const leaving = placedLines(before, options, (i) => before.leavesEarlyFor(i, screen));
+  const settledEarly = placedLines(
+    screen,
+    options,
+    (i) => !screen.leavesEarlyFor(i, next) && screen.showsEarly(i),
+  );
+  for (const settled of settledEarly) {
+    if (kept.some((other) => sameHeight(settled, other))) {
       showAtScreenStart(settled.line, screen, options);
-      placed(before, (i) => before.leavesEarlyFor(i, screen))
+      leaving
         .filter((line) => sameHeight(line, settled))
         .forEach(({ line }) => (line.customDisplayEndTime = undefined));
     }
