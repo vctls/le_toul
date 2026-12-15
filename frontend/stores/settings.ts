@@ -347,6 +347,8 @@ const COUNT_IN_SETTINGS = [
   "countInDuration",
 ] as const;
 
+const LOUDNESS_SETTINGS = ["raiseLoudness", "loudnessTarget", "maxLimiting"] as const;
+
 // A shallow spread would hand out DEFAULT_SETTINGS' own font and color objects, so
 // writing a font name or color would rewrite the defaults.
 function defaultSettings(): VideoSettings {
@@ -743,6 +745,13 @@ export const useSettingsStore = defineStore("settings", () => {
     );
   }
 
+  function resetLoudness(): void {
+    Object.assign(
+      videoOptions,
+      Object.fromEntries(LOUDNESS_SETTINGS.map((key) => [key, DEFAULT_SETTINGS[key]])),
+    );
+  }
+
   // Merge a partial set of options over the current ones, e.g. from a loaded settings.yaml.
   // The nested font and color groups merge field by field, so a file that only mentions one color
   // leaves the others untouched.
@@ -895,6 +904,7 @@ export const useSettingsStore = defineStore("settings", () => {
     resetStyling,
     resetVisualEffects,
     resetCountIns,
+    resetLoudness,
     setTimingKey,
     resetTimingKeys,
     getVoiceStyle,

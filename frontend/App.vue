@@ -149,8 +149,8 @@
     >
       <p>
         This will discard the current song, tracks, lyrics and timings, set the highlight back to a
-        sweep and reset the count-in settings. Uploaded font files and other settings will be kept.
-        Save anything you want to keep first.
+        sweep and reset the count-in and loudness settings. Uploaded font files and other settings
+        will be kept. Save anything you want to keep first.
       </p>
       <div class="mt-4">
         <b-checkbox v-model="resetsStylingOnStartOver">Also reset the fonts and colors</b-checkbox>
@@ -548,6 +548,7 @@ export default defineComponent({
       await this.mediaStore.clearSession();
       this.settingsStore.videoOptions.highlightMode = DEFAULT_HIGHLIGHT_MODE;
       this.settingsStore.resetCountIns();
+      this.settingsStore.resetLoudness();
       if (this.resetsStylingOnStartOver) {
         this.settingsStore.resetStyling();
       }

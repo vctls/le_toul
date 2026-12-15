@@ -305,6 +305,26 @@ describe("Settings Store", () => {
     });
   });
 
+  test("resets the loudness settings, and leaves the rest alone", () => {
+    window.localStorage.clear();
+    const settingsStore = useSettingsStore();
+    Object.assign(settingsStore.videoOptions, {
+      raiseLoudness: true,
+      loudnessTarget: -9,
+      maxLimiting: 12,
+      restoreGaps: true,
+    });
+
+    settingsStore.resetLoudness();
+
+    expect(settingsStore.videoOptions).toMatchObject({
+      raiseLoudness: false,
+      loudnessTarget: -14,
+      maxLimiting: 6,
+      restoreGaps: true,
+    });
+  });
+
   test.each([
     { stored: [-9, -9], loaded: [-9, 0] },
     { stored: [-40, 50], loaded: [-30, 20] },
