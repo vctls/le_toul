@@ -7,13 +7,7 @@
     headerClass="submit-tab-header"
   >
     <div class="columns is-variable is-5">
-      <div
-        class="column is-4 settings-column"
-        :class="{ 'has-more-above': scrollHints.above }"
-        ref="settingsColumn"
-        @scroll="updateScrollHints"
-        @transitionend="updateScrollHints"
-      >
+      <div class="column is-4 settings-column" ref="settingsColumn">
         <h2 class="title">More Settings</h2>
         <settings-section title="Count-Ins" id="count-ins" initially-open>
           <b-field horizontal>
@@ -1154,8 +1148,6 @@ export default defineComponent({
       loudnessReport: null as LoudnessReport | null,
       // Vue would proxy the controller, whose methods need the instance itself.
       creation: markRaw({ abort: null as AbortController | null }),
-      // Whether the settings column has content past its top and bottom edges. See the fade in the styles.
-      scrollHints: { above: false },
       // Nothing rendered here, so keep Vue out of it.
       columnObserver: markRaw({ observer: null as ResizeObserver | null }),
       // The tab stays mounted while it is hidden.
@@ -1262,7 +1254,6 @@ export default defineComponent({
     // The observer's first callback is what catches that, and the tab strip resizing it later.
     this.columnObserver.observer = new ResizeObserver(([{ contentRect }]) => {
       this.isShown = contentRect.width > 0;
-      this.updateScrollHints();
     });
     const settingsColumn = this.$refs.settingsColumn as HTMLElement | undefined;
     if (settingsColumn) {
@@ -1270,11 +1261,6 @@ export default defineComponent({
     }
     // A page being reloaded or closed doesn't wait for the throttled save.
     window.addEventListener("pagehide", this.savePreviewPlayhead.flush);
-  },
-  // Fields appear and disappear with the count-in mode and the uploaded font,
-  // which changes how far a column scrolls without anyone scrolling it.
-  updated() {
-    this.updateScrollHints();
   },
   beforeUnmount() {
     this.columnObserver.observer?.disconnect();
@@ -1678,11 +1664,6 @@ export default defineComponent({
       // The input has lost focus to the picker but still keeps its cursor for the next pick.
       this.$nextTick(() => input.setSelectionRange(cursor, cursor));
     },
-    updateScrollHints() {
-      const el = this.$refs.settingsColumn as HTMLElement | undefined;
-      // Sub-pixel leftovers are rounding, not content.
-      this.scrollHints.above = !!el && el.scrollTop > 1;
-    },
     // Stops whatever the submission is doing.
     // A separation that was already running when the video was requested keeps going:
     // the user called off the video, not the work the Song File tab started.
@@ -2050,25 +2031,15 @@ Below the breakpoint the columns are stacked blocks and the tab scrolls as one. 
     min-height: 0;
   }
 
-  /* Fading the content out at an edge reads as "there is more this way" in every browser,
+  /* Fading the content out at the bottom edge reads as "there is more this way" in every browser,
   scrollbar or no scrollbar.
-  The bottom fade is always on, so it doesn't pop in when a section grows past the edge.
+  The fade is always on, so it doesn't pop in when a section grows past the edge.
   The padding of the same height lets the last setting scroll clear of it.
-  The top fade only shows once the column is scrolled, so the heading stays crisp at rest. */
+  The top edge has no fade, because it would fade out the section title stuck there. */
   .settings-column {
     --fade-below: 2.5rem;
     padding-bottom: var(--fade-below);
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 var(--fade-above, 0px),
-      #000 calc(100% - var(--fade-below)),
-      transparent 100%
-    );
-  }
-
-  .settings-column.has-more-above {
-    --fade-above: 2.5rem;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-below)), transparent 100%);
   }
 
   .submit-button-container {

@@ -62,20 +62,57 @@ export default defineComponent({
 
 <style scoped>
 .settings-section {
+  --section-border-color: var(--bulma-border);
   margin-top: 1rem;
-  border: 1px solid var(--bulma-border);
+  border: 1px solid var(--section-border-color);
   border-radius: var(--bulma-radius);
   box-shadow: none;
 }
 
 .settings-section:has(> .card-header:hover) {
-  border-color: var(--bulma-border-hover);
+  --section-border-color: var(--bulma-border-hover);
 }
 
-.card-header {
-  position: relative;
+/* The title stays in view while any part of its section does.
+The header covers the card's top border
+and draws the card's top edge again in its pseudo-elements,
+so a stuck header keeps that edge.
+The bottom corners are rounded like the inside of the card's,
+because a collapsed section ends right below the header.
+The z-index is above Bulma's controls, which raise themselves up to 4. */
+.settings-section > .card-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   align-items: center;
+  margin-top: -1px;
+  padding-top: 1px;
+  border-radius: 0 0 calc(var(--bulma-radius) - 1px) calc(var(--bulma-radius) - 1px);
+  background-color: var(--bulma-card-background-color);
   box-shadow: none;
+}
+
+/* The page's colour hides the card's side borders above a stuck header's rounded corners. */
+.card-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px auto;
+  z-index: -1;
+  height: var(--bulma-radius);
+  background-color: var(--bulma-body-background-color);
+}
+
+/* The outline stops short of the header's bottom corners,
+where a collapsed section's own rounded corners show. */
+.card-header::after {
+  content: "";
+  position: absolute;
+  inset: 0 -1px var(--bulma-radius);
+  z-index: -1;
+  border: 1px solid var(--section-border-color);
+  border-bottom: none;
+  border-radius: var(--bulma-radius) var(--bulma-radius) 0 0;
+  background-color: var(--bulma-card-background-color);
 }
 
 .card-header-title {
