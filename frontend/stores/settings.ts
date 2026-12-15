@@ -18,6 +18,7 @@ import {
 import { useMediaStore } from "./media";
 import { NO_VOCALS_SEPARATOR_MODEL, BACKING_VOCALS_SEPARATOR_MODEL } from "@/lib/separationModels";
 import Color from "buefy/src/utils/color";
+import { clamp } from "lodash-es";
 import { SeparationModel } from "@/types";
 import {
   VoiceStyleOverride,
@@ -67,6 +68,8 @@ import {
   DEFAULT_GAP_LEVEL_BALANCE,
   DEFAULT_LOUDNESS_TARGET,
   DEFAULT_MAX_LIMITING,
+  LOUDNESS_TARGET_RANGE,
+  MAX_LIMITING_RANGE,
   TITLE_SCREEN_DURATION,
 } from "@/constants";
 
@@ -815,6 +818,18 @@ export const useSettingsStore = defineStore("settings", () => {
 
       // Update the reactive state with loaded options
       Object.assign(videoOptions, newVideoOptions);
+
+      // Settings saved before the loudness fields had bounds may be out of range.
+      videoOptions.loudnessTarget = clamp(
+        videoOptions.loudnessTarget,
+        LOUDNESS_TARGET_RANGE.min,
+        LOUDNESS_TARGET_RANGE.max,
+      );
+      videoOptions.maxLimiting = clamp(
+        videoOptions.maxLimiting,
+        MAX_LIMITING_RANGE.min,
+        MAX_LIMITING_RANGE.max,
+      );
     } catch (e) {
       console.error("Error loading settings:", e);
     }

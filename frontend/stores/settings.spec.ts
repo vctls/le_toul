@@ -305,6 +305,22 @@ describe("Settings Store", () => {
     });
   });
 
+  test.each([
+    { stored: [-9, -9], loaded: [-9, 0] },
+    { stored: [-40, 50], loaded: [-30, 20] },
+    { stored: [0, 12], loaded: [-6, 12] },
+  ])("loads a stored loudness target and limiting of $stored as $loaded", ({ stored, loaded }) => {
+    window.localStorage.videoOptions = JSON.stringify({
+      loudnessTarget: stored[0],
+      maxLimiting: stored[1],
+      color: { background: "#000000" },
+    });
+
+    const { loudnessTarget, maxLimiting } = useSettingsStore().videoOptions;
+
+    expect([loudnessTarget, maxLimiting]).toEqual(loaded);
+  });
+
   test("count-in duration is capped by the threshold", async () => {
     window.localStorage.clear();
     const settingsStore = useSettingsStore();

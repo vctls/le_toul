@@ -339,20 +339,14 @@
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip>
               </template>
-              <b-numberinput
-                expanded
+              <bounded-number-input
+                v-model="videoOptions.loudnessTarget"
                 aria-label="Target loudness"
-                :model-value="videoOptions.loudnessTarget"
                 :min="loudnessTargetRange.min"
                 :max="loudnessTargetRange.max"
                 :step="0.5"
                 :min-step="0.1"
-                @update:model-value="
-                  (v: number | null | undefined) =>
-                    (videoOptions.loudnessTarget = Number(v ?? videoOptions.loudnessTarget))
-                "
-                controls-position="compact"
-              ></b-numberinput>
+              />
             </b-field>
             <b-field horizontal>
               <template #label>
@@ -364,20 +358,14 @@
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip>
               </template>
-              <b-numberinput
-                expanded
+              <bounded-number-input
+                v-model="videoOptions.maxLimiting"
                 aria-label="Max limiting"
-                :model-value="videoOptions.maxLimiting"
                 :min="maxLimitingRange.min"
                 :max="maxLimitingRange.max"
                 :step="0.5"
                 :min-step="0.1"
-                @update:model-value="
-                  (v: number | null | undefined) =>
-                    (videoOptions.maxLimiting = Number(v ?? videoOptions.maxLimiting))
-                "
-                controls-position="compact"
-              ></b-numberinput>
+              />
             </b-field>
           </template>
           <b-field horizontal>
@@ -997,6 +985,7 @@ import {
   isBackgroundFile,
 } from "@/lib/background";
 import BackgroundReplacementModal from "@/components/BackgroundReplacementModal.vue";
+import BoundedNumberInput from "@/components/BoundedNumberInput.vue";
 import FontField from "@/components/FontField.vue";
 import { COUNT_IN_SYMBOLS, fontFamiliesIn } from "@/lib/fonts";
 import { projectFilesToKbp } from "@/lib/kbpConvert";
@@ -1081,6 +1070,7 @@ export default defineComponent({
     FileUpload,
     FontField,
     BackgroundReplacementModal,
+    BoundedNumberInput,
     SymbolPicker,
     TrackSelect,
     ViewportTooltip,
