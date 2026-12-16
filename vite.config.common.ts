@@ -128,10 +128,12 @@ const commonConfig: UserConfig = {
     // which pre-bundling would break.
     exclude: ["jassub"],
     // Its CommonJS dependency is then left unconverted unless named here.
-    // The sandbox is only imported when a plugin needs it.
-    // Vite would then pre-bundle it and reload the page, unless it is named here.
+    // Only the effects worker imports Mediabunny and the sandbox, so Vite misses them at startup.
+    // Vite would pre-bundle them on first use and reload every open page,
+    // unless they are named here.
     include: [
       "jassub > throughput",
+      "mediabunny",
       "quickjs-emscripten-core",
       "@jitl/quickjs-singlefile-mjs-release-sync",
     ],
