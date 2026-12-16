@@ -1,11 +1,7 @@
 <template>
-  <b-modal
+  <card-modal
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
-    has-modal-card
-    trap-focus
-    ariaRole="dialog"
-    ariaModal
     ariaLabel="Keyboard shortcuts"
   >
     <div class="modal-card key-bindings-modal">
@@ -41,11 +37,12 @@
         </div>
       </footer>
     </div>
-  </b-modal>
+  </card-modal>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import CardModal from "@/components/CardModal.vue";
 import KeyCaptureInput from "@/components/KeyCaptureInput.vue";
 import { useSettingsStore } from "@/stores/settings";
 import {
@@ -103,7 +100,7 @@ const TAP_EFFECTS: Record<TapAction, string> = {
 };
 
 export default defineComponent({
-  components: { KeyCaptureInput },
+  components: { CardModal, KeyCaptureInput },
   props: {
     modelValue: { type: Boolean, default: false },
   },

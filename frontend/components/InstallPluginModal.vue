@@ -1,11 +1,7 @@
 <template>
-  <b-modal
+  <card-modal
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
-    has-modal-card
-    trap-focus
-    ariaRole="dialog"
-    ariaModal
     ariaLabel="Install a plugin"
   >
     <div class="modal-card install-plugin-modal">
@@ -44,11 +40,12 @@
         </div>
       </footer>
     </div>
-  </b-modal>
+  </card-modal>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import CardModal from "@/components/CardModal.vue";
 import FileUpload from "@/components/FileUpload.vue";
 import { inspectPlugin } from "@/lib/effects/sandbox/inspect";
 import { usePluginsStore } from "@/stores/plugins";
@@ -57,7 +54,7 @@ import { usePluginsStore } from "@/stores/plugins";
  * Installs a plugin from a file or from pasted code, after reading its manifest in the sandbox.
  */
 export default defineComponent({
-  components: { FileUpload },
+  components: { CardModal, FileUpload },
   props: {
     modelValue: { type: Boolean, default: false },
   },

@@ -1,12 +1,8 @@
 <template>
-  <b-modal
+  <card-modal
     :model-value="modelValue"
     @update:model-value="onToggle"
-    has-modal-card
-    trap-focus
     :can-cancel="isSyncing ? false : ['escape', 'x', 'outside']"
-    ariaRole="dialog"
-    ariaModal
     ariaLabel="Sync automatically"
   >
     <div class="modal-card auto-sync-dialog">
@@ -102,12 +98,13 @@
         </div>
       </footer>
     </div>
-  </b-modal>
+  </card-modal>
 </template>
 
 <script lang="ts">
 import { defineComponent, PropType } from "vue";
-import { BButton, BField, BMessage, BModal, BNumberinput, BProgress, BRadio } from "buefy";
+import { BButton, BField, BMessage, BNumberinput, BProgress, BRadio } from "buefy";
+import CardModal from "@/components/CardModal.vue";
 import { useMediaStore } from "@/stores/media";
 import { useLyricsStore } from "@/stores/lyrics";
 import { useTimingsStore } from "@/stores/timings";
@@ -127,7 +124,7 @@ import { TimedSegment, fromLyric } from "@/lib/timedSegments";
 import { VoiceId } from "@/lib/voices";
 
 export default defineComponent({
-  components: { BButton, BField, BMessage, BModal, BNumberinput, BProgress, BRadio },
+  components: { BButton, BField, BMessage, BNumberinput, BProgress, BRadio, CardModal },
   props: {
     modelValue: { type: Boolean, default: false },
     voice: { type: String as PropType<VoiceId>, required: true },

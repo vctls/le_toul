@@ -1,12 +1,8 @@
 <template>
-  <b-modal
+  <card-modal
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
-    has-modal-card
-    trap-focus
-    ariaRole="dialog"
     :ariaLabel="title"
-    ariaModal
   >
     <div class="modal-card">
       <header class="modal-card-head">
@@ -29,13 +25,15 @@
         </div>
       </footer>
     </div>
-  </b-modal>
+  </card-modal>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import CardModal from "@/components/CardModal.vue";
 
 export default defineComponent({
+  components: { CardModal },
   props: {
     modelValue: { type: Boolean, default: false },
     title: { type: String, required: true },
