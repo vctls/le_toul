@@ -98,7 +98,7 @@ test.describe("Separating again over tracks that are already loaded", () => {
     await separate(page);
     await expect(page.getByText(/^Succeeded in/)).toBeVisible();
 
-    await page.getByRole("radio", { name: /BS-Roformer/ }).check({ force: true });
+    await page.getByRole("radio", { name: "BS-Roformer (higher quality" }).check({ force: true });
     await separate(page);
 
     await expect(page.getByRole("dialog")).toBeHidden();

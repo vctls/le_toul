@@ -475,6 +475,11 @@ test.describe("Installed plugins", () => {
     await startOver.click();
     await expect(resets).not.toBeChecked();
     await confirm.click();
+    // Buefy keeps a hidden dialog in the page for a moment.
+    // A dialog reopened before the hidden dialog is removed would close again.
+    await expect(
+      page.getByRole("dialog", { name: "Start over?", includeHidden: true }),
+    ).toHaveCount(0);
     await expect(page).toHaveURL(/#song$/);
     await navigateToTab(page, TabId.Submit);
     await expect(enabled).toBeChecked();
