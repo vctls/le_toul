@@ -321,7 +321,8 @@ const DEFAULT_SETTINGS: VideoSettings = {
   visualEffects: [],
 };
 
-// The settings of the Fonts and Colors card, which Start Over puts back. Keep in sync with the card.
+// The settings of the Fonts and Colors card, and the settings of the Lyric Display card that place
+// the lyrics, which Start Over puts back. Keep in sync with the cards.
 const STYLING_SETTINGS = [
   "font",
   "color",
@@ -734,7 +735,7 @@ export const useSettingsStore = defineStore("settings", () => {
 
   /**
    * Puts every setting of the Fonts and Colors card back to its default, the title and voice styles
-   * included. The uploaded fonts stay in the library.
+   * included, and the settings that place the lyrics. The uploaded fonts stay in the library.
    */
   function resetStyling(): void {
     const defaults = defaultSettings();

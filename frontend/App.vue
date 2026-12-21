@@ -295,7 +295,8 @@ export default defineComponent({
       appName: appName(),
       isSubmitting: false,
       isConfirmingStartOver: false,
-      // Whether Start Over also puts the Fonts and Colors card, title and voice styles back.
+      // Whether Start Over also puts the Fonts and Colors card, title and voice styles back, and the
+      // settings that place the lyrics.
       resetsStylingOnStartOver: false,
       // Whether Start Over also turns the plugins off and puts their options back.
       resetsPluginsOnStartOver: false,

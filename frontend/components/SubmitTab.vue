@@ -146,6 +146,136 @@
           </template>
         </settings-section>
         <settings-section title="Lyric Display" id="lyric-display">
+          <b-field v-if="voices.length > 1" horizontal>
+            <template #label>
+              Voice Layout
+              <viewport-tooltip
+                wide
+                label="Lanes give each voice its own part of the screen while two voices are shown together. Lyrics Order shows the lines of every voice together, in the order of the lyrics."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-radio-button
+              id="submit-voice-layout-lanes"
+              v-model="videoOptions.voiceLayout"
+              native-value="lanes"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Lanes</span>
+            </b-radio-button>
+
+            <b-radio-button
+              id="submit-voice-layout-lyrics"
+              v-model="videoOptions.voiceLayout"
+              native-value="lyrics"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Lyrics Order</span>
+            </b-radio-button>
+          </b-field>
+          <b-field horizontal label="Lyric Vertical Alignment"
+            ><b-radio-button
+              id="submit-vertical-alignment-top"
+              v-model="videoOptions.verticalAlignment"
+              :native-value="VerticalAlignment.Top"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Top</span>
+            </b-radio-button>
+
+            <b-radio-button
+              id="submit-vertical-alignment-middle"
+              v-model="videoOptions.verticalAlignment"
+              :native-value="VerticalAlignment.Middle"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Middle</span>
+            </b-radio-button>
+
+            <b-radio-button
+              id="submit-vertical-alignment-bottom"
+              v-model="videoOptions.verticalAlignment"
+              :native-value="VerticalAlignment.Bottom"
+              type="is-primary is-light is-outlined"
+            >
+              Bottom
+            </b-radio-button>
+          </b-field>
+          <b-field v-if="advancedStore.isAdvanced" horizontal>
+            <template #label>
+              Line Spacing
+              <viewport-tooltip
+                wide
+                label="From the top of one line to the top of the next, as a multiple of the font size. A KBP file sets it from its own margins."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-numberinput
+              id="submit-line-spacing"
+              expanded
+              :model-value="videoOptions.lineSpacing"
+              :min="0.5"
+              :step="0.1"
+              :min-step="0.001"
+              @update:model-value="
+                (v: number | null | undefined) =>
+                  (videoOptions.lineSpacing = Number(v ?? videoOptions.lineSpacing))
+              "
+              controls-position="compact"
+            ></b-numberinput>
+          </b-field>
+          <b-field v-if="advancedStore.isAdvanced" horizontal>
+            <template #label>
+              Top Margin
+              <viewport-tooltip
+                wide
+                label="The space kept free above the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment. A KBP file sets it from its own margins."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-numberinput
+              id="submit-top-margin"
+              expanded
+              :model-value="videoOptions.topMargin === 'auto' ? null : videoOptions.topMargin"
+              :placeholder="automaticMargins.topMargin"
+              :min="0"
+              :step="0.1"
+              :min-step="0.001"
+              @update:model-value="
+                (v: number | null | undefined) =>
+                  (videoOptions.topMargin = v == null ? 'auto' : Number(v))
+              "
+              controls-position="compact"
+            ></b-numberinput>
+          </b-field>
+          <b-field v-if="advancedStore.isAdvanced" horizontal>
+            <template #label>
+              Bottom Margin
+              <viewport-tooltip
+                wide
+                label="The space kept free below the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-numberinput
+              id="submit-bottom-margin"
+              expanded
+              :model-value="videoOptions.bottomMargin === 'auto' ? null : videoOptions.bottomMargin"
+              :placeholder="automaticMargins.bottomMargin"
+              :min="0"
+              :step="0.1"
+              :min-step="0.001"
+              @update:model-value="
+                (v: number | null | undefined) =>
+                  (videoOptions.bottomMargin = v == null ? 'auto' : Number(v))
+              "
+              controls-position="compact"
+            ></b-numberinput>
+          </b-field>
           <b-field horizontal>
             <template #label>
               Instrumental Breaks
@@ -687,136 +817,6 @@
               v-model="videoOptions.color.shadow"
               label="shadow color"
           /></b-field>
-          <b-field horizontal label="Lyric Vertical Alignment"
-            ><b-radio-button
-              id="submit-vertical-alignment-top"
-              v-model="videoOptions.verticalAlignment"
-              :native-value="VerticalAlignment.Top"
-              type="is-primary is-light is-outlined"
-            >
-              <span>Top</span>
-            </b-radio-button>
-
-            <b-radio-button
-              id="submit-vertical-alignment-middle"
-              v-model="videoOptions.verticalAlignment"
-              :native-value="VerticalAlignment.Middle"
-              type="is-primary is-light is-outlined"
-            >
-              <span>Middle</span>
-            </b-radio-button>
-
-            <b-radio-button
-              id="submit-vertical-alignment-bottom"
-              v-model="videoOptions.verticalAlignment"
-              :native-value="VerticalAlignment.Bottom"
-              type="is-primary is-light is-outlined"
-            >
-              Bottom
-            </b-radio-button>
-          </b-field>
-          <b-field v-if="voices.length > 1" horizontal>
-            <template #label>
-              Voice Layout
-              <viewport-tooltip
-                wide
-                label="Lanes give each voice its own part of the screen while two voices are shown together. Lyrics Order shows the lines of every voice together, in the order of the lyrics."
-              >
-                <b-icon size="is-small" icon="circle-question"></b-icon>
-              </viewport-tooltip>
-            </template>
-            <b-radio-button
-              id="submit-voice-layout-lanes"
-              v-model="videoOptions.voiceLayout"
-              native-value="lanes"
-              type="is-primary is-light is-outlined"
-            >
-              <span>Lanes</span>
-            </b-radio-button>
-
-            <b-radio-button
-              id="submit-voice-layout-lyrics"
-              v-model="videoOptions.voiceLayout"
-              native-value="lyrics"
-              type="is-primary is-light is-outlined"
-            >
-              <span>Lyrics Order</span>
-            </b-radio-button>
-          </b-field>
-          <b-field v-if="advancedStore.isAdvanced" horizontal>
-            <template #label>
-              Line Spacing
-              <viewport-tooltip
-                wide
-                label="From the top of one line to the top of the next, as a multiple of the font size. A KBP file sets it from its own margins."
-              >
-                <b-icon size="is-small" icon="circle-question"></b-icon>
-              </viewport-tooltip>
-            </template>
-            <b-numberinput
-              id="submit-line-spacing"
-              expanded
-              :model-value="videoOptions.lineSpacing"
-              :min="0.5"
-              :step="0.1"
-              :min-step="0.001"
-              @update:model-value="
-                (v: number | null | undefined) =>
-                  (videoOptions.lineSpacing = Number(v ?? videoOptions.lineSpacing))
-              "
-              controls-position="compact"
-            ></b-numberinput>
-          </b-field>
-          <b-field v-if="advancedStore.isAdvanced" horizontal>
-            <template #label>
-              Top Margin
-              <viewport-tooltip
-                wide
-                label="The space kept free above the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment. A KBP file sets it from its own margins."
-              >
-                <b-icon size="is-small" icon="circle-question"></b-icon>
-              </viewport-tooltip>
-            </template>
-            <b-numberinput
-              id="submit-top-margin"
-              expanded
-              :model-value="videoOptions.topMargin === 'auto' ? null : videoOptions.topMargin"
-              :placeholder="automaticMargins.topMargin"
-              :min="0"
-              :step="0.1"
-              :min-step="0.001"
-              @update:model-value="
-                (v: number | null | undefined) =>
-                  (videoOptions.topMargin = v == null ? 'auto' : Number(v))
-              "
-              controls-position="compact"
-            ></b-numberinput>
-          </b-field>
-          <b-field v-if="advancedStore.isAdvanced" horizontal>
-            <template #label>
-              Bottom Margin
-              <viewport-tooltip
-                wide
-                label="The space kept free below the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment."
-              >
-                <b-icon size="is-small" icon="circle-question"></b-icon>
-              </viewport-tooltip>
-            </template>
-            <b-numberinput
-              id="submit-bottom-margin"
-              expanded
-              :model-value="videoOptions.bottomMargin === 'auto' ? null : videoOptions.bottomMargin"
-              :placeholder="automaticMargins.bottomMargin"
-              :min="0"
-              :step="0.1"
-              :min-step="0.001"
-              @update:model-value="
-                (v: number | null | undefined) =>
-                  (videoOptions.bottomMargin = v == null ? 'auto' : Number(v))
-              "
-              controls-position="compact"
-            ></b-numberinput>
-          </b-field>
           <voice-style-settings v-if="voices.length > 1" />
           <style-override-row
             id-prefix="submit-title-style"
