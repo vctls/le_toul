@@ -119,8 +119,8 @@ export interface KaraokeOptions {
   verticalAlignment: VerticalAlignment;
   // From one line's top to the next, as a multiple of the font size.
   lineSpacing: number;
-  // Above the first line when the lyrics are aligned to the top, as a multiple of the font size.
-  topMargin: number;
+  topMargin: Margin;
+  bottomMargin: Margin;
   outlineWidth: number;
   // Negative offsets cast the shadow left or up.
   shadowX: number;
@@ -141,6 +141,10 @@ export interface KaraokeOptions {
     shadow: BuefyColor | null;
   };
 }
+
+// The space kept free above or below the lyrics, as a multiple of the font size.
+// An automatic margin is the one the alignment gives.
+export type Margin = number | "auto";
 
 export enum VerticalAlignment {
   Top,
@@ -173,7 +177,8 @@ export const DEFAULT_KARAOKE_OPTIONS: KaraokeOptions = {
   quality: DEFAULT_RENDER_QUALITY,
   verticalAlignment: VerticalAlignment.Middle,
   lineSpacing: DEFAULT_LINE_SPACING,
-  topMargin: DEFAULT_TOP_MARGIN,
+  topMargin: "auto",
+  bottomMargin: "auto",
   outlineWidth: DEFAULT_OUTLINE_WIDTH,
   shadowX: 0,
   shadowY: 0,
@@ -793,7 +798,10 @@ function createTitleSeparator(title: LyricsLine, thickness: number): LyricsLine 
 }
 
 // The options that place a lyrics line on the canvas.
-export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing" | "topMargin"> & {
+export type LineLayout = Pick<
+  KaraokeOptions,
+  "verticalAlignment" | "lineSpacing" | "topMargin" | "bottomMargin"
+> & {
   font: Pick<KaraokeOptions["font"], "size">;
 };
 
@@ -803,6 +811,57 @@ export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing
  */
 export function slotsHeight(slotCount: number, fontSize: number, lineSpacing: number): number {
   return (slotCount - 1) * (fontSize * lineSpacing) + fontSize * GLYPH_BLOCK_RATIO;
+}
+
+/**
+ * Get the margins that an alignment gives, as multiples of the font size.
+ */
+export function automaticMargins({
+  verticalAlignment,
+  lineSpacing,
+}: Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing">): { top: number; bottom: number } {
+  return {
+    top: verticalAlignment === VerticalAlignment.Top ? DEFAULT_TOP_MARGIN : 0,
+    // Lyrics aligned to the bottom leave one empty row below their last row.
+    bottom:
+      verticalAlignment === VerticalAlignment.Bottom
+        ? Math.max(0, 2 * lineSpacing - GLYPH_BLOCK_RATIO)
+        : 0,
+  };
+}
+
+/**
+ * Get the top and bottom of the part of the canvas that the lyrics have to stay in, in canvas units.
+ * Only a margin set by hand limits it. The margins always leave room for one row.
+ */
+export function lyricsArea(
+  { font, topMargin, bottomMargin }: LineLayout,
+  fontSize = font.size,
+): { top: number; bottom: number } {
+  const room = Math.max(0, SUBTITLE_CANVAS.height - fontSize * GLYPH_BLOCK_RATIO);
+  const top = topMargin === "auto" ? 0 : Math.min(topMargin * fontSize, room);
+  const bottom = bottomMargin === "auto" ? 0 : Math.min(bottomMargin * fontSize, room - top);
+  return { top, bottom: SUBTITLE_CANVAS.height - bottom };
+}
+
+/**
+ * Check whether something drawn from `top` to `bottom` stays on the canvas and between the margins.
+ */
+export function staysInLyricsArea(top: number, bottom: number, layout: LineLayout): boolean {
+  const area = lyricsArea(layout);
+  // Lines are drawn at whole units, which can put them up to half a unit past a margin.
+  return (
+    top >= Math.max(0, area.top - 0.5) &&
+    bottom <= Math.min(SUBTITLE_CANVAS.height, area.bottom + 0.5)
+  );
+}
+
+/**
+ * Move a block by as little as possible to put it between `from` and `to`.
+ * A block that is too tall starts at `from`.
+ */
+function moveBetween(top: number, height: number, from: number, to: number): number {
+  return Math.max(from, Math.min(top, to - height));
 }
 
 // The top and height of a horizontal band of the canvas, in canvas units.
@@ -1064,35 +1123,48 @@ export class LyricsScreen {
     // Lanes use the same block as the screen,
     // so a voice doesn't jump when its screens start or stop overlapping another voice.
     const blockHeight = slotsHeight(slotCount, fontSize, layout.lineSpacing);
-    let firstLineTopMargin: number;
+    const canvasHeight = SUBTITLE_CANVAS.height;
+    const area = lyricsArea(layout, fontSize);
+    let firstLineTop: number;
     // When confined to a lane (overlapping another voice), center the lines within the
     // lane regardless of the global alignment, so each voice stays a contiguous block.
     if (this.lane) {
-      // A block taller than its lane spills out of the lane, but stays inside the canvas, and so do
-      // the lines of a screen shown below the previous one that lie past the block's last slot.
+      // A block taller than its lane spills out of the lane,
+      // but stays between the margins, or at least inside the canvas.
+      // So do the lines past the block's last slot, on a screen shown below the previous screen.
       const drawnHeight = slotsHeight(
         Math.max(slotCount, this.slots),
         fontSize,
         layout.lineSpacing,
       );
-      firstLineTopMargin = Math.max(
+      const top = this.middle - blockHeight / 2;
+      firstLineTop = moveBetween(
+        moveBetween(top, drawnHeight, area.top, area.bottom),
+        drawnHeight,
         0,
-        Math.min(this.middle - blockHeight / 2, SUBTITLE_CANVAS.height - drawnHeight),
+        canvasHeight,
       );
     } else {
       switch (layout.verticalAlignment) {
         case VerticalAlignment.Top:
-          firstLineTopMargin = fontSize * layout.topMargin;
+          firstLineTop = layout.topMargin === "auto" ? fontSize * DEFAULT_TOP_MARGIN : area.top;
           break;
         case VerticalAlignment.Middle:
-          firstLineTopMargin = this.middle - blockHeight / 2;
+          firstLineTop = (area.top + area.bottom) / 2 - blockHeight / 2;
+          // A block too tall for uneven margins goes past them rather than off the canvas.
+          if (blockHeight <= canvasHeight) {
+            firstLineTop = moveBetween(firstLineTop, blockHeight, 0, canvasHeight);
+          }
           break;
         case VerticalAlignment.Bottom:
-          firstLineTopMargin = SUBTITLE_CANVAS.height - (slotCount + 1) * lineHeight;
+          firstLineTop =
+            layout.bottomMargin === "auto"
+              ? canvasHeight - (slotCount + 1) * lineHeight
+              : area.bottom - blockHeight;
           break;
       }
     }
-    return Math.round(firstLineTopMargin + slot * lineHeight);
+    return Math.round(firstLineTop + slot * lineHeight);
   }
 
   /**

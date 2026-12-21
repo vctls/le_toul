@@ -11,6 +11,7 @@ import {
   FrameRate,
   HighlightMode,
   KaraokeOptions,
+  Margin,
   OutputFormat,
   RenderQuality,
   Resolution,
@@ -49,6 +50,7 @@ import { BUNDLED_FONTS, BUNDLED_METRICS, GlyphCoverage } from "@/lib/fonts";
 import { FontLibrary } from "@/lib/textWidth";
 import { EffectSetting, readEffectStack } from "@/lib/effects/settings";
 import {
+  legacyTopMargin,
   serializeSettingsYaml,
   serializeSubtitleSettings,
   SettingsFileSource,
@@ -59,7 +61,6 @@ import {
   DEFAULT_COUNT_IN_THRESHOLD,
   DEFAULT_COUNT_IN_DURATION,
   DEFAULT_LINE_SPACING,
-  DEFAULT_TOP_MARGIN,
   DEFAULT_OUTLINE_WIDTH,
   DEFAULT_DYNAMIC_COUNT_INS,
   DEFAULT_INSTRUMENTAL_THRESHOLD,
@@ -229,7 +230,8 @@ export type VideoSettings = {
   quality: RenderQuality;
   verticalAlignment: VerticalAlignment;
   lineSpacing: number;
-  topMargin: number;
+  topMargin: Margin;
+  bottomMargin: Margin;
   outlineWidth: number;
   shadowX: number;
   shadowY: number;
@@ -297,7 +299,8 @@ const DEFAULT_SETTINGS: VideoSettings = {
   quality: DEFAULT_RENDER_QUALITY,
   verticalAlignment: VerticalAlignment.Middle,
   lineSpacing: DEFAULT_LINE_SPACING,
-  topMargin: DEFAULT_TOP_MARGIN,
+  topMargin: "auto",
+  bottomMargin: "auto",
   outlineWidth: DEFAULT_OUTLINE_WIDTH,
   shadowX: 0,
   shadowY: 0,
@@ -329,6 +332,7 @@ const STYLING_SETTINGS = [
   "voiceLayout",
   "lineSpacing",
   "topMargin",
+  "bottomMargin",
   "titleStyle",
   "artistStyle",
 ] as const;
@@ -825,6 +829,10 @@ export const useSettingsStore = defineStore("settings", () => {
       if (legacyCountIns !== undefined) {
         newVideoOptions.countInMode = legacyCountIns ? "screen" : "none";
         delete (newVideoOptions as { addCountIns?: boolean }).addCountIns;
+      }
+
+      if (options.bottomMargin === undefined && typeof options.topMargin === "number") {
+        newVideoOptions.topMargin = legacyTopMargin(options.topMargin, options.verticalAlignment);
       }
 
       // Handle legacy vocalSeparationModel setting

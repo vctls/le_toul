@@ -2,7 +2,6 @@
 // or below the line being sung.
 
 import { minBy, range, sortBy } from "lodash-es";
-import { SUBTITLE_CANVAS } from "@/constants";
 import {
   countInEarliestStart,
   hasStoredStart,
@@ -11,7 +10,13 @@ import {
 } from "./adjustments";
 import { sameHeight } from "./screenSlots";
 import { wrapAround } from "./wrapAround";
-import type { KaraokeOptions, LyricsLine, LyricsScreen, Timestamp } from "./timing";
+import {
+  staysInLyricsArea,
+  type KaraokeOptions,
+  type LyricsLine,
+  type LyricsScreen,
+  type Timestamp,
+} from "./timing";
 
 const SCREEN_QUICK_START_THRESHOLD: Timestamp = 2.0;
 
@@ -451,11 +456,11 @@ function keptUntilEnd(
 }
 
 /**
- * Check whether the lines of `screen` lie on the canvas.
+ * Check whether the lines of `screen` lie on the canvas and between the margins.
  */
 function linesOnCanvas(screen: LyricsScreen, options: KaraokeOptions): boolean {
-  return placedLines(screen, options).every(
-    ({ top, bottom }) => top >= 0 && bottom <= SUBTITLE_CANVAS.height,
+  return placedLines(screen, options).every(({ top, bottom }) =>
+    staysInLyricsArea(top, bottom, options),
   );
 }
 

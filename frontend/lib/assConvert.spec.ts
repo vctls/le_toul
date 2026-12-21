@@ -384,13 +384,28 @@ describe("assToProjectFiles on the app's own files", () => {
 
     it("with the hints the subtitles can't tell from other values", () => {
       const text = withSettings(
-        "{videoOptions: {topMargin: 1.2, countInDuration: 0.5, instrumentalThreshold: 5.6}}",
+        "{videoOptions: {countInDuration: 0.5, instrumentalThreshold: 5.6}}",
       );
 
       const imported = assToProjectFiles(text, { fonts: FONTS });
       expect(yaml.load(imported.settings)).toMatchObject({
-        videoOptions: { topMargin: 1.2, countInDuration: 0.5, instrumentalThreshold: 5.6 },
+        videoOptions: { countInDuration: 0.5, instrumentalThreshold: 5.6 },
       });
+    });
+
+    it("with the margins set by hand", () => {
+      const margins = { topMargin: 3, bottomMargin: 1 };
+      const text = createMultiVoiceAssFile(
+        [{ voice: "Voice 1", segments, options: { ...DEFAULT_KARAOKE_OPTIONS, ...margins } }],
+        SONG_DURATION,
+        "Pale Moon",
+        "The Placeholders",
+        new FontLibrary(),
+        "{videoOptions: {topMargin: 3, bottomMargin: 1}}",
+      );
+
+      const imported = assToProjectFiles(text, { fonts: FONTS });
+      expect(yaml.load(imported.settings)).toMatchObject({ videoOptions: margins });
     });
 
     it("with a count-in text no gap is long enough to show whole", () => {

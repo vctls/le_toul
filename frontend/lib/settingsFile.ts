@@ -7,7 +7,12 @@
 
 import yaml from "js-yaml";
 import Color from "buefy/src/utils/color";
-import { GAP_MAX_LEAD, LOUDNESS_TARGET_RANGE, MAX_LIMITING_RANGE } from "@/constants";
+import {
+  DEFAULT_TOP_MARGIN,
+  GAP_MAX_LEAD,
+  LOUDNESS_TARGET_RANGE,
+  MAX_LIMITING_RANGE,
+} from "@/constants";
 import {
   CountInMode,
   COUNT_IN_MODES,
@@ -15,6 +20,7 @@ import {
   FRAME_RATES,
   HighlightMode,
   HIGHLIGHT_MODES,
+  Margin,
   OutputFormat,
   OUTPUT_FORMATS,
   BackgroundFit,
@@ -145,7 +151,7 @@ const VIDEO_OPTIONS_OUTSIDE_SUBTITLES = [
 
 // The video options that shape the subtitles without always showing in them:
 // a count-in, a staggered line or an instrumental screen only appears where a gap earns one,
-// the top margin only counts when the lyrics are aligned to the top,
+// a margin set by hand only shows where it moves the lyrics or wraps a page around,
 // the title separator only appears between a title and an artist,
 // a sweep by word reads back like a sweep by syllable,
 // and the voice layout only counts with several voices.
@@ -164,6 +170,7 @@ export const SUBTITLE_HINT_OPTIONS = [
   "highlightMode",
   "voiceLayout",
   "topMargin",
+  "bottomMargin",
   "instrumentalThreshold",
 ] as const;
 
@@ -303,6 +310,7 @@ const KNOWN_VIDEO_OPTIONS = [
   "verticalAlignment",
   "lineSpacing",
   "topMargin",
+  "bottomMargin",
   "font",
   "color",
   "vocalSeparationModel",
@@ -400,6 +408,23 @@ function readFontMultiple(
     return undefined;
   }
   return parsed;
+}
+
+function readMargin(value: unknown, path: string, warnings: string[]): Margin | undefined {
+  if (typeof value === "string" && value.trim().toLowerCase() === "auto") return "auto";
+  return readFontMultiple(value, path, warnings, true);
+}
+
+/**
+ * Get the top margin of settings saved before the bottom margin existed.
+ * Such settings always hold a top margin, which only counted with lyrics aligned to the top.
+ */
+export function legacyTopMargin(
+  topMargin: number,
+  verticalAlignment: VerticalAlignment | undefined,
+): Margin {
+  const counted = verticalAlignment === undefined || verticalAlignment === VerticalAlignment.Top;
+  return counted && topMargin !== DEFAULT_TOP_MARGIN ? topMargin : "auto";
 }
 
 function readBoolean(value: unknown, path: string, warnings: string[]): boolean | undefined {
@@ -753,8 +778,15 @@ function parseVideoOptions(raw: unknown, warnings: string[]): Partial<VideoSetti
     false,
   );
   if (lineSpacing !== undefined) options.lineSpacing = lineSpacing;
-  const topMargin = readFontMultiple(raw.topMargin, "videoOptions.topMargin", warnings, true);
+  const topMargin = readMargin(raw.topMargin, "videoOptions.topMargin", warnings);
   if (topMargin !== undefined) options.topMargin = topMargin;
+  const bottomMargin = readMargin(raw.bottomMargin, "videoOptions.bottomMargin", warnings);
+  if (bottomMargin !== undefined) {
+    options.bottomMargin = bottomMargin;
+  } else if (typeof topMargin === "number") {
+    options.topMargin = legacyTopMargin(topMargin, alignment);
+    options.bottomMargin = "auto";
+  }
 
   const outputFormat = readOutputFormat(raw.outputFormat, "videoOptions.outputFormat", warnings);
   if (outputFormat !== undefined) options.outputFormat = outputFormat;

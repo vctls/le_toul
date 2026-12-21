@@ -1,11 +1,11 @@
 // Giving each voice a lane of the canvas while it is shown with another voice.
 
 import { isEqual, sortBy, sum } from "lodash-es";
-import { SUBTITLE_CANVAS } from "@/constants";
 import { displayEndOf, displayStartOf } from "./adjustments";
 import { sameHeight } from "./screenSlots";
 import { unstagger } from "./staggeredLines";
 import {
+  lyricsArea,
   slotsHeight,
   type KaraokeOptions,
   type Lane,
@@ -92,14 +92,19 @@ function unitsOverlap(a: LaneUnit, b: LaneUnit): boolean {
 }
 
 /**
- * Get the lane of `unit`, between the lanes of the voices above and below it.
+ * Get the lane of `unit`, between the lanes of the voices above and below it and inside `area`.
  * Each voice that overlaps the unit gets the height its tallest overlapping block needs, plus an
- * equal share of the height left over. When the voices need more than the canvas, every share
+ * equal share of the height left over. When the voices need more than the area, every share
  * shrinks in proportion.
  * A lane in `placed` stays where it is, so the unit's lane only takes the height those lanes leave.
  */
-function laneFor(unit: LaneUnit, overlapping: LaneUnit[], placed: Set<LaneUnit>): Lane {
-  const { height } = SUBTITLE_CANVAS;
+function laneFor(
+  unit: LaneUnit,
+  overlapping: LaneUnit[],
+  placed: Set<LaneUnit>,
+  area: { top: number; bottom: number },
+): Lane {
+  const height = area.bottom - area.top;
   const needs = new Map<number, number>([[unit.voice, unit.need]]);
   for (const { voice, need } of overlapping) {
     needs.set(voice, Math.max(needs.get(voice) ?? 0, need));
@@ -110,18 +115,18 @@ function laneFor(unit: LaneUnit, overlapping: LaneUnit[], placed: Set<LaneUnit>)
     total <= height
       ? needs.get(voice)! + (height - total) / voices.length
       : (needs.get(voice)! * height) / total;
-  let top = sum(voices.filter((voice) => voice < unit.voice).map(share));
+  let top = area.top + sum(voices.filter((voice) => voice < unit.voice).map(share));
   let bottom = top + share(unit.voice);
 
   const fixed = overlapping.flatMap((other) =>
     other.lane && placed.has(other) ? [{ voice: other.voice, lane: other.lane }] : [],
   );
   const upper = Math.max(
-    0,
+    area.top,
     ...fixed.filter(({ voice }) => voice < unit.voice).map(({ lane }) => lane.top + lane.height),
   );
   const lower = Math.min(
-    height,
+    area.bottom,
     ...fixed.filter(({ voice }) => voice > unit.voice).map(({ lane }) => lane.top),
   );
   top = Math.max(top, upper);
@@ -139,6 +144,7 @@ function laneFor(unit: LaneUnit, overlapping: LaneUnit[], placed: Set<LaneUnit>)
  * Give a lane to each unit of screens that overlaps another voice, so that simultaneous voices
  * stack as separate blocks, the first voice on top, instead of libass's collision avoidance
  * interleaving them.
+ * The lanes lie between the first voice's margins.
  * The lanes are placed in the order their units appear, and a lane never moves for a later one.
  * Any other screen keeps its full-height layout.
  * This runs on the automatic periods, before stored periods apply.
@@ -153,7 +159,7 @@ export function assignVoiceLanes(renders: VoiceTrackRender[]): LaneUnit[] {
       (other) => other.voice !== unit.voice && unitsOverlap(unit, other),
     );
     if (overlapping.length > 0) {
-      unit.lane = laneFor(unit, overlapping, placed);
+      unit.lane = laneFor(unit, overlapping, placed, lyricsArea(renders[0].options));
     }
     placed.add(unit);
   }

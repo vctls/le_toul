@@ -108,6 +108,14 @@ describe("pages that keep their layout", () => {
 });
 
 describe("the slots of the lines that wrap around", () => {
+  it("keeps the lines between the margins", () => {
+    const options: KaraokeOptions = { ...sized(48), topMargin: 1 };
+    const [page] = wrapPages(sungLines(4), options, 1);
+
+    expect(slotsOf(page)).toEqual([0, 1, 2, 0]);
+    expect(page.getLineBounds(0, options).top).toBeGreaterThanOrEqual(48);
+  });
+
   it("moves the lines past the canvas back to the top, in order", () => {
     const [page] = wrapPages(sungLines(6), sized(48), 1);
 

@@ -767,17 +767,12 @@
               controls-position="compact"
             ></b-numberinput>
           </b-field>
-          <b-field
-            v-if="
-              advancedStore.isAdvanced && videoOptions.verticalAlignment === VerticalAlignment.Top
-            "
-            horizontal
-          >
+          <b-field v-if="advancedStore.isAdvanced" horizontal>
             <template #label>
               Top Margin
               <viewport-tooltip
                 wide
-                label="The space above the first line, as a multiple of the font size. A KBP file sets it from its own margins."
+                label="The space kept free above the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment. A KBP file sets it from its own margins."
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip>
@@ -785,13 +780,39 @@
             <b-numberinput
               id="submit-top-margin"
               expanded
-              :model-value="videoOptions.topMargin"
+              :model-value="videoOptions.topMargin === 'auto' ? null : videoOptions.topMargin"
+              :placeholder="automaticMargins.topMargin"
               :min="0"
               :step="0.1"
               :min-step="0.001"
               @update:model-value="
                 (v: number | null | undefined) =>
-                  (videoOptions.topMargin = Number(v ?? videoOptions.topMargin))
+                  (videoOptions.topMargin = v == null ? 'auto' : Number(v))
+              "
+              controls-position="compact"
+            ></b-numberinput>
+          </b-field>
+          <b-field v-if="advancedStore.isAdvanced" horizontal>
+            <template #label>
+              Bottom Margin
+              <viewport-tooltip
+                wide
+                label="The space kept free below the lyrics, as a multiple of the font size. Leave it empty for the automatic margin, which depends on the alignment."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-numberinput
+              id="submit-bottom-margin"
+              expanded
+              :model-value="videoOptions.bottomMargin === 'auto' ? null : videoOptions.bottomMargin"
+              :placeholder="automaticMargins.bottomMargin"
+              :min="0"
+              :step="0.1"
+              :min-step="0.001"
+              @update:model-value="
+                (v: number | null | undefined) =>
+                  (videoOptions.bottomMargin = v == null ? 'auto' : Number(v))
               "
               controls-position="compact"
             ></b-numberinput>
@@ -1057,6 +1078,7 @@ import {
   RESOLUTIONS,
   RenderQuality,
   VerticalAlignment,
+  automaticMargins,
 } from "@/lib/timing";
 import VideoPreview from "@/components/VideoPreview.vue";
 import SourceFileDownloadLinks from "@/components/SourceFileDownloadLinks.vue";
@@ -1366,6 +1388,10 @@ export default defineComponent({
     window.removeEventListener("pagehide", this.savePreviewPlayhead.flush);
   },
   computed: {
+    automaticMargins() {
+      const { top, bottom } = automaticMargins(this.videoOptions);
+      return { topMargin: Number(top.toFixed(3)), bottomMargin: Number(bottom.toFixed(3)) };
+    },
     canCreateVideo() {
       return (
         this.mediaStore.songFile &&

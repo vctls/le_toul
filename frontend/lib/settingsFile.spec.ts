@@ -48,6 +48,7 @@ const EXPORTED_FILE = yaml.dump({
     verticalAlignment: VerticalAlignment.Top,
     lineSpacing: 1.381,
     topMargin: 0,
+    bottomMargin: 2,
     outlineWidth: 2.5,
     shadowX: -1,
     shadowY: 2,
@@ -99,6 +100,7 @@ describe("parseSettingsYaml", () => {
     expect(parsed.videoOptions.verticalAlignment).toBe(VerticalAlignment.Top);
     expect(parsed.videoOptions.lineSpacing).toBe(1.381);
     expect(parsed.videoOptions.topMargin).toBe(0);
+    expect(parsed.videoOptions.bottomMargin).toBe(2);
     expect(parsed.videoOptions.outlineWidth).toBe(2.5);
     expect(parsed.videoOptions.shadowX).toBe(-1);
     expect(parsed.videoOptions.shadowY).toBe(2);
@@ -287,6 +289,26 @@ describe("parseSettingsYaml", () => {
       "videoOptions.lineSpacing: expected a multiple of the font size above zero, ignoring 0",
       "videoOptions.topMargin: expected a multiple of the font size of zero or more, ignoring -1",
     ]);
+  });
+
+  test.each([
+    ["verticalAlignment: middle, topMargin: 1.5", "auto"],
+    ["verticalAlignment: middle, topMargin: 2", "auto"],
+    ["verticalAlignment: top, topMargin: 1.5", "auto"],
+    ["verticalAlignment: top, topMargin: 2", 2],
+  ])("reads the margins of a file older than the bottom margin: %s", (options, topMargin) => {
+    const parsed = parseSettingsYaml(`videoOptions: {${options}}`);
+
+    expect(parsed.videoOptions).toMatchObject({ topMargin, bottomMargin: "auto" });
+  });
+
+  test("reads automatic margins, and a top margin next to one", () => {
+    const { videoOptions, warnings } = parseSettingsYaml(
+      "videoOptions: {verticalAlignment: middle, topMargin: 1.5, bottomMargin: auto}",
+    );
+
+    expect(videoOptions).toMatchObject({ topMargin: 1.5, bottomMargin: "auto" });
+    expect(warnings).toEqual([]);
   });
 
   test("accepts the separation model under the store field name too", () => {

@@ -4,6 +4,7 @@
 // A setting that never changes the render is left out, so the user's own value stays.
 
 import BuefyColor from "buefy/src/utils/color";
+import { GLYPH_BLOCK_RATIO, SUBTITLE_CANVAS } from "@/constants";
 import { AssDocument, AssEvent, AssStyle, parseAss, parseKaraoke } from "./ass";
 import { joinRows } from "./assRows";
 import {
@@ -47,6 +48,7 @@ type FittedKey =
   | "verticalAlignment"
   | "lineSpacing"
   | "topMargin"
+  | "bottomMargin"
   | "titleSeparatorThickness"
   | "instrumentalThreshold";
 
@@ -194,7 +196,14 @@ function layoutCandidates(
       ...spacings.map((step) => round(step / fontSize, 3)),
       DEFAULT_KARAOKE_OPTIONS.lineSpacing,
     ],
-    topMargin: () => [round((heights[0] ?? 0) / fontSize, 3), DEFAULT_KARAOKE_OPTIONS.topMargin],
+    topMargin: () => ["auto", round((heights[0] ?? 0) / fontSize, 3)],
+    bottomMargin: () => [
+      "auto",
+      Math.max(
+        0,
+        round((SUBTITLE_CANVAS.height - (heights.at(-1) ?? 0)) / fontSize - GLYPH_BLOCK_RATIO, 3),
+      ),
+    ],
   };
 }
 

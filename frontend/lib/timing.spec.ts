@@ -22,6 +22,8 @@ import {
   karaokeText,
   KaraokeSyllable,
   LineLayout,
+  Margin,
+  automaticMargins,
 } from "./timing";
 import { layOutVoices } from "./subtitleLayout";
 import { shortIntroTestEvents, testEvents, testLyrics } from "./testSong";
@@ -60,7 +62,8 @@ const DEFAULT_OPTIONS: KaraokeOptions = {
   quality: "standard",
   verticalAlignment: VerticalAlignment.Middle,
   lineSpacing: 1.5,
-  topMargin: 1.5,
+  topMargin: "auto",
+  bottomMargin: "auto",
   outlineWidth: 1,
   shadowX: 0,
   shadowY: 0,
@@ -82,8 +85,13 @@ const DEFAULT_FONT_SIZE = 22;
 /**
  * Get the options that place lines of the given size, in the default spacing.
  */
-function layoutOf(size: number, verticalAlignment = VerticalAlignment.Middle): LineLayout {
-  return { font: { size }, verticalAlignment, lineSpacing: 1.5, topMargin: 1.5 };
+function layoutOf(
+  size: number,
+  verticalAlignment = VerticalAlignment.Middle,
+  topMargin: Margin = "auto",
+  bottomMargin: Margin = "auto",
+): LineLayout {
+  return { font: { size }, verticalAlignment, lineSpacing: 1.5, topMargin, bottomMargin };
 }
 
 const assPreamble = (audioDelay: string) => `[Script Info]
@@ -543,9 +551,43 @@ test("LyricScreen follows the line spacing and top margin", () => {
       verticalAlignment: VerticalAlignment.Top,
       lineSpacing: 1.381,
       topMargin: 0.571,
+      bottomMargin: "auto",
     }),
   );
   expect(tops).toEqual([60, 205, 350, 495].map((y) => Math.round((y * 288) / 1080)));
+});
+
+describe("margins set by hand", () => {
+  const { Top, Middle, Bottom } = VerticalAlignment;
+  const screen = new LyricsScreen([1, 2].map((t) => new LyricsLine([new LyricSegment("line", t)])));
+  const tops = (layout: LineLayout) => [0, 1].map((slot) => screen.getLineY(slot, layout));
+
+  test.each([Top, Middle, Bottom])(
+    "change nothing when they equal the automatic margins (alignment %s)",
+    (alignment) => {
+      const automatic = layoutOf(20, alignment);
+      const { top, bottom } = automaticMargins(automatic);
+
+      expect(tops(layoutOf(20, alignment, top, bottom))).toEqual(tops(automatic));
+    },
+  );
+
+  test("center the lyrics between them with the middle alignment", () => {
+    // The block is 52.4 units tall, between 40 and 268.
+    expect(tops(layoutOf(20, Middle, 2, 1))).toEqual([128, 158]);
+  });
+
+  test("hold the edge that the lyrics are aligned to", () => {
+    expect(tops(layoutOf(20, Top, 2, 1))).toEqual([40, 70]);
+    expect(tops(layoutOf(20, Bottom, 2, 1))).toEqual([216, 246]);
+  });
+
+  test("leave room for one row, however large they are", () => {
+    for (const alignment of [Top, Middle, Bottom]) {
+      expect(screen.getLineY(0, layoutOf(20, alignment, 100, 100))).toBeLessThanOrEqual(266);
+      expect(screen.getLineY(0, layoutOf(20, alignment, 100, 100))).toBeGreaterThanOrEqual(0);
+    }
+  });
 });
 
 test("the title screen stays centred whatever the alignment", () => {
@@ -1396,6 +1438,21 @@ describe("multi-voice vertical lanes", () => {
       expect(zones(lead)).toEqual([{ top: 0, height: height / 2 }]);
       expect(zones(choir)).toEqual([{ top: height / 2, height: height / 2 }]);
       expect(zones(late)).toEqual([null]);
+    });
+
+    it("shares the height between the margins", () => {
+      const inside: KaraokeOptions = { ...plain, topMargin: 2, bottomMargin: 1 };
+      const { size } = plain.font;
+      const share = (height - 3 * size) / 2;
+      const [lead, choir] = layOutVoices(
+        ["lead", "choir"].map((voice) => ({ ...sungOnce(voice, 1), options: inside })),
+        60,
+        "",
+        "",
+      );
+
+      expect(zones(lead)).toEqual([{ top: 2 * size, height: share }]);
+      expect(zones(choir)).toEqual([{ top: 2 * size + share, height: share }]);
     });
 
     it("keeps a voice's rank among the overlapping voices when an earlier one is absent", () => {

@@ -11,7 +11,7 @@ import { applyVoiceStyle } from "@/lib/voiceStyle";
 import { DEFAULT_TIMING_KEYS } from "@/lib/timingKeys";
 import { UnreadableFontError } from "@/lib/fontFile";
 import { takeLegacyBlob } from "@/lib/persistence";
-import { DEFAULT_LINE_SPACING, DEFAULT_OUTLINE_WIDTH, DEFAULT_TOP_MARGIN } from "@/constants";
+import { DEFAULT_LINE_SPACING, DEFAULT_OUTLINE_WIDTH } from "@/constants";
 
 function fontFile(name: string, as = name, dir = "../../api/assets/fonts"): File {
   const data = readFileSync(path.resolve(__dirname, dir, name));
@@ -133,6 +133,18 @@ describe("Settings Store", () => {
 
     expect(settingsStore.videoOptions.useBackground).toBe(true);
     expect(settingsStore.videoOptions).not.toHaveProperty("useBackgroundVideo");
+  });
+
+  test("ignores the top margin saved with centered lyrics before the bottom margin existed", () => {
+    window.localStorage.videoOptions = JSON.stringify({
+      verticalAlignment: VerticalAlignment.Middle,
+      topMargin: 1.5,
+      color: { background: "#000000" },
+    });
+
+    const { videoOptions } = useSettingsStore();
+
+    expect(videoOptions).toMatchObject({ topMargin: "auto", bottomMargin: "auto" });
   });
 
   test("should handle invalid localStorage data", () => {
@@ -579,6 +591,7 @@ describe("Settings Store", () => {
       store.videoOptions.verticalAlignment = VerticalAlignment.Top;
       store.videoOptions.lineSpacing = 2;
       store.videoOptions.topMargin = 1;
+      store.videoOptions.bottomMargin = 2;
       store.setTitleStyleField("fontName", "Impact");
       store.setArtistStyleField("fontName", "Impact");
       store.setVoiceStyleField("Anna", "outlineWidth", 2);
@@ -592,7 +605,8 @@ describe("Settings Store", () => {
       expect(store.videoOptions.shadowX).toBe(0);
       expect(store.videoOptions.verticalAlignment).toBe(VerticalAlignment.Middle);
       expect(store.videoOptions.lineSpacing).toBe(DEFAULT_LINE_SPACING);
-      expect(store.videoOptions.topMargin).toBe(DEFAULT_TOP_MARGIN);
+      expect(store.videoOptions.topMargin).toBe("auto");
+      expect(store.videoOptions.bottomMargin).toBe("auto");
       expect(store.videoOptions.titleStyle.fontName).toBeUndefined();
       expect(store.videoOptions.titleStyle.fontSize).toBe(45);
       expect(store.videoOptions.artistStyle).toEqual({});

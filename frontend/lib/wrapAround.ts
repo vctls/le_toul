@@ -1,14 +1,20 @@
-// Wrapping the lines of a page taller than the canvas around to the top of the page.
+// Wrapping the lines of a page taller than the canvas, or than the room between the margins,
+// around to the top of the page.
 
 import { range, sortedUniq } from "lodash-es";
-import { SUBTITLE_CANVAS } from "@/constants";
-import { BASELINE, CAPITALS_TOP, LyricsScreen, type KaraokeOptions, type Timestamp } from "./timing";
+import {
+  BASELINE,
+  CAPITALS_TOP,
+  LyricsScreen,
+  staysInLyricsArea,
+  type KaraokeOptions,
+  type Timestamp,
+} from "./timing";
 
 /**
- * Wrap the lines of each lyrics page that would draw a line off the canvas around to its top.
- * A line fits when the tops of the capitals and the baselines of its rows lie on the canvas.
- * Accents and descenders may lie outside.
- * The page keeps the slots that fit on the canvas, and its block is laid out on them.
+ * Wrap the lines of each lyrics page that would draw a line off the canvas,
+ * or past a margin set by hand, around to the top of the page.
+ * The page keeps the slots that fit between the margins, and its block is laid out on them.
  * A page with a line taller than the slots that fit keeps its layout.
  */
 export function wrapLongPagesAround(
@@ -32,7 +38,8 @@ export function wrapLongPagesAround(
 
 /**
  * Check whether rows drawn in the given slots of `screen` keep the tops of their capitals and their
- * baselines on the canvas. Each row takes `rowSlots` slots.
+ * baselines between the margins. Accents and descenders may lie outside.
+ * Each row takes `rowSlots` slots.
  */
 function rowsFit(
   screen: LyricsScreen,
@@ -43,7 +50,7 @@ function rowsFit(
   const size = screen.slotSize(options) * rowSlots;
   return slots.every((slot) => {
     const top = screen.getLineY(slot, options);
-    return top + size * CAPITALS_TOP >= 0 && top + size * BASELINE <= SUBTITLE_CANVAS.height;
+    return staysInLyricsArea(top + size * CAPITALS_TOP, top + size * BASELINE, options);
   });
 }
 
