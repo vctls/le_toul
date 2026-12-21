@@ -23,10 +23,7 @@ export function wrapLongPagesAround(
   minLead: Timestamp,
 ): void {
   for (const screen of screens.filter(({ kind }) => kind === "lyrics")) {
-    const fits = screen.lines.every(({ rowSlots }, i) =>
-      rowsFit(screen, screen.rowSlotsOf(i), rowSlots, options),
-    );
-    if (fits) {
+    if (linesFit(screen, options)) {
       continue;
     }
     const kept = keptSlots(screen, options);
@@ -34,6 +31,15 @@ export function wrapLongPagesAround(
       wrapAround(screen, kept, options, minLead);
     }
   }
+}
+
+/**
+ * Check whether every row of every line of `screen` fits between the margins.
+ */
+export function linesFit(screen: LyricsScreen, options: KaraokeOptions): boolean {
+  return screen.lines.every(({ rowSlots }, i) =>
+    rowsFit(screen, screen.rowSlotsOf(i), rowSlots, options),
+  );
 }
 
 /**

@@ -5,11 +5,13 @@ import { displayQuickLinesEarly } from "./staggeredLines";
 import { layOutVoices } from "./subtitleLayout";
 import type { TimedSegment } from "./timedSegments";
 import {
+  CAPITALS_TOP,
   compileLyricTimings,
   DEFAULT_KARAOKE_OPTIONS,
   denormalizeTimestamps,
   type KaraokeOptions,
   type LyricsScreen,
+  lyricsArea,
   VerticalAlignment,
 } from "./timing";
 import { wrapLongPagesAround } from "./wrapAround";
@@ -103,6 +105,33 @@ describe("pages that keep their layout", () => {
     for (const page of pages) {
       expect(page.wrapsAroundFrom).toBeUndefined();
       expect(slotsOf(page)).toEqual([0, 1, 2, 3]);
+    }
+  });
+});
+
+describe("a page shown early after a page that starts with spacers", () => {
+  const segments: TimedSegment[] = [
+    { text: "la\n\n", start: 10, end: 11, spacersBefore: 3 },
+    { text: "la|", start: 11.2, end: 11.7 },
+    { text: "la\n", start: 11.7, end: 12.2 },
+    { text: "la", start: 12.2, end: 13.2 },
+  ];
+  const { Middle, Bottom } = VerticalAlignment;
+
+  it.each([
+    ["the canvas", { verticalAlignment: Bottom }],
+    ["the margins", { verticalAlignment: Middle, topMargin: 2 }],
+  ])("stays inside %s", (_, layout) => {
+    const options = { ...sized(47), ...layout, addTitleScreen: false, instrumentalThreshold: 0 };
+    const [{ screens: pages }] = layOutVoices([{ voice: "a", segments, options }], 60, "", "");
+    const { top } = lyricsArea(options);
+
+    expect(pages[1].staggered).toBe(true);
+    for (const page of pages) {
+      for (const i of page.lines.keys()) {
+        const capitals = page.getLineBounds(i, options).top + CAPITALS_TOP * 47;
+        expect(capitals).toBeGreaterThanOrEqual(top);
+      }
     }
   });
 });

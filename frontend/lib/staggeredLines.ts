@@ -9,7 +9,7 @@ import {
   overlappingCountInStart,
 } from "./adjustments";
 import { sameHeight } from "./screenSlots";
-import { wrapAround } from "./wrapAround";
+import { linesFit, wrapAround } from "./wrapAround";
 import {
   staysInLyricsArea,
   type KaraokeOptions,
@@ -589,5 +589,28 @@ export function placeStaggeredScreens(screens: LyricsScreen[], options: KaraokeO
     } else if (i > 0 && screen.earlyBelow && !screen.belowInOwnLayout) {
       placeScreenBelow(screens, i);
     }
+    keepBetweenMargins(screen, options);
   }
+}
+
+/**
+ * Move a screen laid out on the previous screen's slots
+ * when that puts one of its lines past a margin or off the canvas,
+ * which the previous screen's spacers can do.
+ * The screen is laid out on the closest slot count that keeps its lines inside,
+ * between the previous screen's slot count and its own.
+ * When no slot count does, the screen stays where it is.
+ */
+function keepBetweenMargins(screen: LyricsScreen, options: KaraokeOptions): void {
+  const placed = screen.positionAsSlotCount;
+  if (placed === undefined) {
+    return;
+  }
+  const own = screen.slots;
+  const counts = [...range(placed, own, Math.sign(own - placed)), own];
+  const closest = counts.find((count) => {
+    screen.positionAsSlotCount = count;
+    return linesFit(screen, options);
+  });
+  screen.positionAsSlotCount = closest ?? placed;
 }
