@@ -186,6 +186,18 @@
               v-model="videoOptions.addStaggeredLines"
             ></b-switch
           ></b-field>
+          <!-- TODO: Remove this temporary switch once the layout has been checked. -->
+          <b-field horizontal>
+            <template #label>
+              Wrap Long Pages
+              <viewport-tooltip
+                wide
+                label="Temporary, to compare the two layouts. When on, the lines that don't fit below a tall page go back to the top of the screen. When off, they are drawn off the screen, as before. Projects don't save it, and a reload turns it on again."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip> </template
+            ><b-switch id="submit-wrap-long-pages" v-model="settingsStore.wrapLongPages"></b-switch
+          ></b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal>
             <template #label>
               <span id="highlight-label">Highlight </span>

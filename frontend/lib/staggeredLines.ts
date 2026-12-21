@@ -1,7 +1,7 @@
 // Showing the next page's first lines early, in the slots the lines of the page being sung leave,
 // or below the line being sung.
 
-import { minBy, range } from "lodash-es";
+import { minBy, range, sortBy } from "lodash-es";
 import { SUBTITLE_CANVAS } from "@/constants";
 import {
   countInEarliestStart,
@@ -10,6 +10,7 @@ import {
   overlappingCountInStart,
 } from "./adjustments";
 import { sameHeight } from "./screenSlots";
+import { wrapAround } from "./wrapAround";
 import type { KaraokeOptions, LyricsLine, LyricsScreen, Timestamp } from "./timing";
 
 const SCREEN_QUICK_START_THRESHOLD: Timestamp = 2.0;
@@ -55,7 +56,7 @@ export function displayQuickLinesEarly(
       Math.max(screen.startTimestamp ?? 0, Math.min(line.timestamp, wanted));
     if (
       refusedBelow.has(nextScreen.singStart) ||
-      !showBelow(screens, i, Math.min(...late.map(startOf)), displayOptions)
+      !showBelow(screens, i, Math.min(...late.map(startOf)), late, minLead, displayOptions)
     ) {
       late.forEach((entry) => (entry.line.customDisplayStartTime = startOf(entry)));
     }
@@ -86,8 +87,11 @@ function openingLines({ lines, shared }: LyricsScreen): LyricsLine[] {
  * Show the lines of `screens[i + 1]` whose rows all lie above the line of `screens[i]` that stays,
  * in the slots the leaving lines free and in the slots spacers hold.
  * The lines that start in the first two slots leave early, or fewer, so that a line stays below them.
- * `late` holds the lines of the next screen that have to be shown before that screen starts. The
- * lines that stay move down to make room for them.
+ * On a page that wraps around, the lines in the first slots when the page ends leave early.
+ * Those are the lines that wrapped around last.
+ * `late` holds the lines of the next screen that have to be shown before that screen starts.
+ * The lines that stay move down to make room for them.
+ * The lines of the next screen that wrap around are never shown early.
  * On a page that several voices share, a leaving line can be sung after the line that stays below it.
  * No line is shown early there when the late lines would then lack the time they want.
  * Return whether every late line is shown early, or any line when none is late.
@@ -102,8 +106,14 @@ function staggerNextScreen(
   const screen = screens[i];
   const nextScreen = screens[i + 1];
   const last = screen.lines.length - 1;
-  const leaving = range(last).filter((j) => screen.slotOf(j) < Math.min(2, screen.slotOf(last)));
-  const lineAfterEarlyRemovals = screen.lines[leaving.length];
+  const shownAtEnd = sortBy(
+    range(screen.lines.length).filter((j) => !screen.replacedOnPage(j, displayOptions)),
+    (j) => screen.slotOf(j),
+  );
+  const leaving = shownAtEnd.filter(
+    (j) => j !== last && screen.slotOf(j) < Math.min(2, screen.slotOf(last)),
+  );
+  const lineAfterEarlyRemovals = screen.lines[shownAtEnd[leaving.length]];
   const singStart = lineAfterEarlyRemovals.singTimestamp;
   // An early line waits until the leaving lines have been sung, even above them, since the two
   // screens' slots don't always line up. Slots that only spacers hold are empty once the screen
@@ -118,9 +128,10 @@ function staggerNextScreen(
   if (leaving.length > 0 && late.length > 0) {
     lowerStayingLines(screens, i, leaving.length, late, displayOptions);
   }
-  const leavingSlots = screen.slotOf(leaving.length);
+  const leavingSlots = screen.slotOf(shownAtEnd[leaving.length]);
   const earlyDisplayLines = nextScreen.lines.filter(
-    (_, j) => nextScreen.lettersOf(j, displayOptions).end <= leavingSlots,
+    (_, j) =>
+      !nextScreen.wrapsAround(j) && nextScreen.lettersOf(j, displayOptions).end <= leavingSlots,
   );
   if (
     earlyDisplayLines.length === 0 ||
@@ -195,15 +206,27 @@ function earlyStartWanted(
  * slots, and the next screen's last lines lie past its last slot.
  * A screen that lacks slots keeps its block when the next screen's own layout already puts the
  * next screen's first line below the screen's last line. The next screen then keeps its own layout.
- * Return false, with nothing changed, when a line would leave the canvas.
+ * A page laid out on the slots that fit on the canvas has no slots to gain,
+ * so the next screen wraps around below it (see `wrapBelow`).
+ * Return false, with nothing changed, when a line would leave the canvas,
+ * or when only the next screen wraps around,
+ * since the lines of the next screen that wrap around take the next screen's first slots.
  */
 function showBelow(
   screens: LyricsScreen[],
   i: number,
   start: Timestamp,
+  late: LateLine[],
+  minLead: Timestamp,
   options: KaraokeOptions,
 ): boolean {
   const [screen, next] = screens.slice(i, i + 2);
+  if (screen.ownLayout !== undefined) {
+    return wrapBelow(screens, i, start, late, minLead, options);
+  }
+  if (next.wrapsAroundFrom !== undefined) {
+    return false;
+  }
   const previous = i > 0 ? screens[i - 1] : undefined;
   const last = screen.lines.length - 1;
   const shift = Math.max(0, screen.endSlotOf(last) - next.slotOf(0));
@@ -234,6 +257,58 @@ function showBelow(
     return false;
   }
   next.lines.forEach((line) => (line.customDisplayStartTime = start));
+  return true;
+}
+
+/**
+ * Show the lines of `screens[i + 1]` below the last line of `screens[i]`,
+ * a page laid out on the slots that fit on the canvas,
+ * and wrap the lines past the page's last slot around to the top.
+ * The next screen's late lines are shown from `start`.
+ * Each other line of the next screen that doesn't wrap around is shown from `start` too,
+ * or later once the lines of the page at its height have been sung,
+ * but `minLead` before its first sung syllable at the latest.
+ * The lines of the page at the height of a line of the next screen leave as that line appears,
+ * or once they have been sung.
+ * Return false, with nothing changed, when a late line doesn't fit below the last line,
+ * or when one of the next screen's lines is taller than the page's slots.
+ */
+function wrapBelow(
+  screens: LyricsScreen[],
+  i: number,
+  start: Timestamp,
+  late: LateLine[],
+  minLead: Timestamp,
+  options: KaraokeOptions,
+): boolean {
+  const [screen, next] = screens.slice(i, i + 2);
+  const kept = screen.slots;
+  const isLate = (line: LyricsLine) => late.some((entry) => entry.line === line);
+  const ownSlots = next.ownLayout?.slots ?? next.lines.map((_, j) => next.slotOf(j));
+  const shift = Math.max(0, screen.endSlotOf(screen.lines.length - 1) - ownSlots[0]);
+  const fits = (line: LyricsLine, j: number) =>
+    line.slots <= kept && (!isLate(line) || ownSlots[j] + shift + line.slots <= kept);
+  if (!next.lines.every(fits)) {
+    return false;
+  }
+  wrapAround(next, kept, options, minLead, shift);
+  next.earlyBelow = true;
+  placeScreenBelow(screens, i + 1);
+  const shown = placedLines(screen, options, (j) => !screen.replacedOnPage(j, options));
+  for (const placed of placedLines(next, options, (j) => !next.wrapsAround(j))) {
+    const { line } = placed;
+    const beneath = shown.filter((other) => sameHeight(placed, other)).map(({ line }) => line);
+    const latest = Math.min(line.timestamp, line.singTimestamp - minLead);
+    const sung = Math.max(start, ...beneath.map(({ endTimestamp }) => endTimestamp));
+    const appears = isLate(line) ? start : Math.max(start, Math.min(latest, sung));
+    line.customDisplayStartTime = appears;
+    for (const other of beneath) {
+      other.customDisplayEndTime = Math.min(
+        other.customDisplayEndTime ?? Infinity,
+        Math.max(appears, other.endTimestamp),
+      );
+    }
+  }
   return true;
 }
 
@@ -280,6 +355,8 @@ function placeScreenBelow(screens: LyricsScreen[], i: number): void {
  * since the early line could then meet a line of the screen before.
  * Nothing moves when spacers come before the next screen's first line,
  * since those spacers are there to show that line lower.
+ * Nothing moves on a page that wraps around,
+ * since the slots below its last line hold lines sung before it.
  */
 function lowerStayingLines(
   screens: LyricsScreen[],
@@ -297,6 +374,7 @@ function lowerStayingLines(
   const grows = missing > free;
   const staying = range(firstStaying, screen.lines.length);
   if (
+    screen.wrapsAroundFrom !== undefined ||
     next.slotOf(0) > 0 ||
     next.lettersOf(lowestLate, options).end <= screen.slotOf(firstStaying) ||
     (grows && screen.positionAsSlotCount !== undefined) ||
@@ -350,9 +428,25 @@ function earlyLinesMeetKept(
   screen: LyricsScreen,
   options: KaraokeOptions,
 ): boolean {
-  const kept = placedLines(previous, options, (j) => !previous.leavesEarlyFor(j, screen));
+  const kept = placedLines(previous, options, (j) => keptUntilEnd(previous, j, screen, options));
   return placedLines(screen, options, (j) => screen.showsEarly(j, options)).some((line) =>
     kept.some((other) => sameHeight(line, other)),
+  );
+}
+
+/**
+ * Check whether the line `lineInScreen` of `screen` is shown until `screen` ends,
+ * neither leaving early for the early lines of `next` nor replaced by a line that wraps around.
+ */
+function keptUntilEnd(
+  screen: LyricsScreen,
+  lineInScreen: number,
+  next: LyricsScreen,
+  options: KaraokeOptions,
+): boolean {
+  return (
+    !screen.leavesEarlyFor(lineInScreen, next, options) &&
+    !screen.replacedOnPage(lineInScreen, options)
   );
 }
 
@@ -428,12 +522,12 @@ function settleStayingLines(
     restore();
     return false;
   }
-  const kept = placedLines(before, options, (i) => !before.leavesEarlyFor(i, screen));
-  const leaving = placedLines(before, options, (i) => before.leavesEarlyFor(i, screen));
+  const kept = placedLines(before, options, (i) => keptUntilEnd(before, i, screen, options));
+  const leaving = placedLines(before, options, (i) => before.leavesEarlyFor(i, screen, options));
   const settledEarly = placedLines(
     screen,
     options,
-    (i) => !screen.leavesEarlyFor(i, next) && screen.showsEarly(i, options),
+    (i) => keptUntilEnd(screen, i, next, options) && screen.showsEarly(i, options),
   );
   for (const settled of settledEarly) {
     if (kept.some((other) => sameHeight(settled, other))) {
@@ -467,7 +561,7 @@ export function unstagger(
   options: KaraokeOptions,
 ): void {
   previous.lines
-    .filter((_, i) => previous.leavesEarlyFor(i, screen))
+    .filter((_, i) => previous.leavesEarlyFor(i, screen, options))
     .forEach((line) => (line.customDisplayEndTime = undefined));
   screen.lines
     .filter((_, i) => screen.showsEarly(i, options))

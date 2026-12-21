@@ -394,6 +394,10 @@ export const useSettingsStore = defineStore("settings", () => {
   // are about how the tapping tab is driven, not about the video.
   const timingKeys = ref<TimingKeys>(loadTimingKeys());
 
+  // TODO: Remove this with its switch in the Submit tab, once the layout has been checked.
+  // `wrapLongPages` stays out of `videoOptions`, so that no project or stored setting carries it.
+  const wrapLongPages = ref(true);
+
   // The uploaded fonts, which styles pick by face name. Kept out of `videoOptions`, which
   // settings.yaml describes. The files go to IndexedDB, and the rest is read back from them.
   const fontFiles = shallowRef<File[] | null>(null);
@@ -636,7 +640,7 @@ export const useSettingsStore = defineStore("settings", () => {
 
   // What everything that renders lyrics should use. `videoOptions` keeps a font name that is
   // neither bundled nor uploaded, so that the font comes back once it is uploaded.
-  const renderOptions = computed<VideoSettings>(() => {
+  const renderOptions = computed<VideoSettings & Pick<KaraokeOptions, "wrapLongPages">>(() => {
     const { font, titleStyle, artistStyle } = videoOptions;
     const resolved = {
       font: { ...font, name: resolveFontName(font.name) },
@@ -646,11 +650,12 @@ export const useSettingsStore = defineStore("settings", () => {
     if (
       resolved.font.name === font.name &&
       resolved.titleStyle.fontName === titleStyle.fontName &&
-      resolved.artistStyle.fontName === artistStyle.fontName
+      resolved.artistStyle.fontName === artistStyle.fontName &&
+      wrapLongPages.value
     ) {
       return videoOptions;
     }
-    return { ...videoOptions, ...resolved };
+    return { ...videoOptions, ...resolved, wrapLongPages: wrapLongPages.value };
   });
 
   const glyphCoverage = computed<GlyphCoverage>(() =>
@@ -889,6 +894,7 @@ export const useSettingsStore = defineStore("settings", () => {
   return {
     videoOptions,
     renderOptions,
+    wrapLongPages,
     settingsYaml,
     subtitleSettings,
     voiceStyles,

@@ -101,6 +101,9 @@ export interface KaraokeOptions {
   // The shortest gap between screens, in seconds, that gets an instrumental screen. Zero turns them off.
   instrumentalThreshold: number;
   addStaggeredLines: boolean;
+  // TODO: Remove this with its switch in the Submit tab, once the layout has been checked.
+  // On when left out.
+  wrapLongPages?: boolean;
   // Sweep when left out.
   highlightMode?: HighlightMode;
   // Lanes when left out. It changes nothing with a single voice.
@@ -772,8 +775,8 @@ const SEPARATOR_WIDTH_FRACTION = 0.75;
 const SEPARATOR_ROOM = 0.05;
 // How far the top of the capitals and the baseline are from the top of a row,
 // as multiples of the font size. Both were measured in three of the bundled fonts.
-const CAPITALS_TOP = 0.18;
-const BASELINE = 0.81;
+export const CAPITALS_TOP = 0.18;
+export const BASELINE = 0.81;
 
 /**
  * Create the horizontal line between the title and the artist, shown for as long as the title.
@@ -849,6 +852,13 @@ export class LyricsScreen {
    * is laid out on the previous screen's slots, and for a screen not shown below.
    */
   belowInOwnLayout = false;
+  // On a page too tall for the canvas or the margins,
+  // the index of the first line that wraps around to the top.
+  // That line and every line after it have moved up into the slots of lines sung before them.
+  wrapsAroundFrom?: number;
+  // The page's own slots while it is laid out on the slots that fit on the canvas,
+  // so that it can be laid out again below the previous page.
+  ownLayout?: { slotCount?: number; slots: number[] };
   /**
    * The part of the canvas a screen shown with another voice is centred in.
    * Null when the screen has the whole canvas.
@@ -922,15 +932,20 @@ export class LyricsScreen {
   }
 
   /**
-   * Get the part of the page that the line's letters take, in slots, from the top of the capitals of
-   * its first row to the baseline of its last row.
+   * Get the part of the page that the line's letters take, in slots,
+   * from the top of the capitals of its first row to the baseline of its last row.
+   * Pass `start` to also count the slots between `start` and the line.
    */
-  lettersOf(lineInScreen: number, { lineSpacing }: LineLayout): { start: number; end: number } {
+  lettersOf(
+    lineInScreen: number,
+    { lineSpacing }: LineLayout,
+    start = this.slotOf(lineInScreen),
+  ): { start: number; end: number } {
     const { rowSlots } = this.lines[lineInScreen];
     // With a line spacing under the baseline's height, the letters of consecutive rows overlap.
     const underBaseline = Math.max(0, 1 - BASELINE / lineSpacing);
     return {
-      start: this.slotOf(lineInScreen) + rowSlots * (CAPITALS_TOP / lineSpacing),
+      start: start + rowSlots * (CAPITALS_TOP / lineSpacing),
       end: this.endSlotOf(lineInScreen) - rowSlots * underBaseline,
     };
   }
@@ -938,16 +953,65 @@ export class LyricsScreen {
   /**
    * Check whether the line is shown while the previous screen is still displayed.
    * A staggered screen's early lines lie in the slots the previous screen's first lines leave.
+   * A line that wraps around is never shown early.
    */
   showsEarly(lineInScreen: number, layout: LineLayout): boolean {
-    return this.earlyBelow || this.lettersOf(lineInScreen, layout).end <= this.earlySlots;
+    return (
+      !this.wrapsAround(lineInScreen) &&
+      (this.earlyBelow || this.lettersOf(lineInScreen, layout).end <= this.earlySlots)
+    );
   }
 
   /**
    * Whether the line leaves early to make room for the next screen's early lines.
+   * A line replaced by a line that wraps around has left by then.
    */
-  leavesEarlyFor(lineInScreen: number, next: LyricsScreen): boolean {
-    return this.slotOf(lineInScreen) < next.earlySlots;
+  leavesEarlyFor(lineInScreen: number, next: LyricsScreen, layout: LineLayout): boolean {
+    return (
+      !this.replacedOnPage(lineInScreen, layout) && this.slotOf(lineInScreen) < next.earlySlots
+    );
+  }
+
+  /**
+   * Check whether the line wrapped around to the top of its page.
+   */
+  wrapsAround(lineInScreen: number): boolean {
+    return lineInScreen >= (this.wrapsAroundFrom ?? Infinity);
+  }
+
+  /**
+   * Get the first slot that a line that wraps around takes the place of.
+   * That slot is right after the line that wrapped around before it,
+   * so that the spacers between the two lines show no earlier line.
+   * The line that wraps around first, and a line that goes back to the first slot,
+   * start at their own slot.
+   */
+  wrapStartSlot(lineInScreen: number): number {
+    const slot = this.slotOf(lineInScreen);
+    if (lineInScreen === this.wrapsAroundFrom) {
+      return slot;
+    }
+    const previousEnd = this.endSlotOf(lineInScreen - 1);
+    return previousEnd <= slot ? previousEnd : slot;
+  }
+
+  /**
+   * Check whether a line that wraps around later takes the line's place before the page ends.
+   */
+  replacedOnPage(lineInScreen: number, layout: LineLayout): boolean {
+    return range(lineInScreen + 1, this.lines.length).some(
+      (later) => this.wrapsAround(later) && this.takesPlaceOf(later, lineInScreen, layout),
+    );
+  }
+
+  /**
+   * Check whether the letters of the line `wrapped`, which wraps around, or the spacers above it,
+   * would cover the letters of the line `earlier`.
+   */
+  takesPlaceOf(wrapped: number, earlier: number, layout: LineLayout): boolean {
+    const taken = this.lettersOf(wrapped, layout, this.wrapStartSlot(wrapped));
+    const letters = this.lettersOf(earlier, layout);
+    return taken.start < letters.end && letters.start < taken.end;
   }
 
   /**
@@ -1081,6 +1145,8 @@ export class LyricsScreen {
     const screen = new LyricsScreen(lines, this.audioDelay);
     screen.kind = this.kind;
     screen.slotCount = this.slotCount;
+    screen.wrapsAroundFrom = this.wrapsAroundFrom;
+    screen.ownLayout = this.ownLayout;
     screen.shared = this.shared && { ...this.shared, end: this.shared.end + adjustment };
     screen.startTimestamp = this.startTimestamp;
     if (isNumber(this.startTimestamp)) {
@@ -1103,6 +1169,8 @@ export class LyricsScreen {
     const trimmedScreen = new LyricsScreen(this.lines, this.audioDelay);
     trimmedScreen.kind = this.kind;
     trimmedScreen.slotCount = this.slotCount;
+    trimmedScreen.wrapsAroundFrom = this.wrapsAroundFrom;
+    trimmedScreen.ownLayout = this.ownLayout;
     trimmedScreen.shared = this.shared;
     trimmedScreen.startTimestamp = Math.min(newStartTime, firstAnimation);
     return trimmedScreen;

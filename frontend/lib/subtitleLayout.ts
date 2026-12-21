@@ -49,6 +49,7 @@ import {
   type VoiceTrackRender,
 } from "./timing";
 import { assignVoiceLanes, screensBelowWithoutRoom, type LaneUnit } from "./voiceLanes";
+import { wrapLongPagesAround } from "./wrapAround";
 
 // What the pages that several voices share are made from.
 interface SharedPages {
@@ -125,6 +126,9 @@ function createAutomaticScreens(
       screens = addTitleScreen(screens, title, artist, introLength, duration);
     }
     wrapScreens(screens, options, titleScreenOptions(options), fonts);
+    if (options.wrapLongPages !== false) {
+      wrapLongPagesAround(screens, options, minLead);
+    }
     if (options.addStaggeredLines) {
       screens = displayQuickLinesEarly(screens, options, minLead, refusedBelow[i]);
     }

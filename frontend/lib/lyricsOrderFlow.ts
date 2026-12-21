@@ -198,6 +198,9 @@ export function splitByVoice(pages: LyricsScreen[], voices: LineVoice[]): Lyrics
         return [];
       }
       const screen = Object.assign(new LyricsScreen(), page, { lines, audioDelay: 0 });
+      // `wrapsAroundFrom` and `ownLayout` index the lines of the whole page, not the voice's lines.
+      screen.wrapsAroundFrom = undefined;
+      screen.ownLayout = undefined;
       return [screen];
     });
     if (screens.length > 0) {
