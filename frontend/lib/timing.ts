@@ -1279,7 +1279,11 @@ export class LyricsLine {
   rowSlots = 1;
   // Set on a page that several voices share.
   voice?: LineVoice;
-  // An automatic bound moved to make way for another line at the same height, or for a fade.
+  // The index of the line's page in the lyrics, on a page that several voices share.
+  // A shared page can hold several pages of the lyrics.
+  lyricsPage?: number;
+  // An automatic bound moved to make way for another line at the same height, or for a fade,
+  // or to end the line once its page in the lyrics has been sung.
   startMoved = false;
   endMoved = false;
 
@@ -1359,6 +1363,7 @@ export class LyricsLine {
     line.slot = this.slot;
     line.rowSlots = this.rowSlots;
     line.voice = this.voice;
+    line.lyricsPage = this.lyricsPage;
     return line;
   }
 }

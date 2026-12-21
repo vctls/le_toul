@@ -16,7 +16,8 @@ export interface LinePlacement {
   // of a line at the same height.
   earliestStart: number;
   latestEnd: number;
-  // Set when an automatic bound moved to make way for another line, or for a fade.
+  // Set when an automatic bound moved to make way for another line, or for a fade,
+  // or to end the line once its page in the lyrics has been sung.
   startMoved?: number;
   endMoved?: number;
 }

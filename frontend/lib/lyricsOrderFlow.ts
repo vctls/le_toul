@@ -58,8 +58,9 @@ export function createSharedPages(
     ]),
   );
   const pages = mergeSungTogether(
-    orderLines(linesByVoice, order).flatMap((lines) => {
+    orderLines(linesByVoice, order).flatMap((lines, lyricsPage) => {
       const timed = lines.flatMap(({ line }) => line ?? []);
+      timed.forEach((line) => (line.lyricsPage = lyricsPage));
       return timed.length === 0
         ? []
         : {

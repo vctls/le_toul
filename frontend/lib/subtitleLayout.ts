@@ -25,6 +25,7 @@ import { minimumLead } from "./lineLeads";
 import { wrapScreens } from "./lineRows";
 import { createSharedPages, lineVoices, splitByVoice } from "./lyricsOrderFlow";
 import {
+  endLinesWithLyricsPages,
   endTrailingTimesAtLeads,
   fadeInstrumentalScreens,
   fadeLines,
@@ -313,6 +314,7 @@ function settleDisplayPeriods(renders: VoiceTrackRender[], songDuration: number)
   if (renders.length > 0 && storedStarts.length > 0) {
     endTitleScreenBy(renders[0].screens, Math.min(...storedStarts));
   }
+  endLinesWithLyricsPages(renders);
   giveWayToStoredPeriods(renders);
   endTrailingTimesAtLeads(renders);
   fadeLines(renders, songDuration);

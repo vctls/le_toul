@@ -1,3 +1,4 @@
+import { groupBy } from "lodash-es";
 import { GLYPH_BLOCK_RATIO } from "@/constants";
 import { displayEndOf, displayStartOf } from "./adjustments";
 import {
@@ -90,6 +91,24 @@ export function separableNeighbours(line: SlottedLine, lines: SlottedLine[]): Sl
       sameHeight(line, other) &&
       !(other.fixedStart < line.fixedEnd && line.fixedStart < other.fixedEnd),
   );
+}
+
+/**
+ * End each line of the pages that several voices share once its page in the lyrics has been sung,
+ * in every voice. A shared page can hold several pages of the lyrics, and then ends later.
+ * A stored end stays where it is.
+ */
+export function endLinesWithLyricsPages(renders: VoiceTrackRender[]): void {
+  const lines = slotLines(renders).filter(({ line }) => line.lyricsPage !== undefined);
+  for (const page of Object.values(groupBy(lines, ({ line }) => line.lyricsPage))) {
+    const sung = Math.max(...page.map(({ line }) => line.endTimestamp));
+    for (const { line, screen, endStored } of page) {
+      if (!endStored && sung < displayEndOf(line, screen)) {
+        line.customDisplayEndTime = sung;
+        line.endMoved = true;
+      }
+    }
+  }
 }
 
 /**
