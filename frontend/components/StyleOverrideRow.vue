@@ -7,11 +7,12 @@
           <b-icon size="is-small" icon="circle-question"></b-icon>
         </viewport-tooltip>
       </template>
-      <b-switch v-model="customizing">Custom style</b-switch>
+      <b-switch :id="`${idPrefix}-custom`" v-model="customizing">Custom style</b-switch>
     </b-field>
     <style-override-fields
       v-if="customizing"
       class="style-override-row-fields"
+      :id-prefix="idPrefix"
       :override="override"
       :base="base"
       :name="label"
@@ -36,6 +37,7 @@ export default defineComponent({
   components: { BField, BIcon, BSwitch, StyleOverrideFields, ViewportTooltip },
   props: {
     label: { type: String, required: true },
+    idPrefix: { type: String, required: true },
     tooltip: { type: String, default: "" },
     override: { type: Object as PropType<VoiceStyleOverride>, required: true },
     base: { type: Object as PropType<KaraokeOptions>, required: true },

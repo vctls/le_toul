@@ -1,6 +1,6 @@
 <template>
   <div class="timing-adjuster">
-    <playback-transport :player="player">
+    <playback-transport :player="player" :slider-id="sliderId">
       <template v-if="overviewBuffer" #slider>
         <overview-strip
           :player="player"
@@ -8,6 +8,7 @@
           :regions="overviewRegions"
           :view="view"
           :centered="tapMode"
+          :slider-id="sliderId"
           @scroll-to="scrollTo"
           @scroll-wheel="onOverviewWheel"
         />
@@ -169,6 +170,7 @@ export default defineComponent({
   },
   props: {
     segments: Array<TimedSegment>,
+    sliderId: { type: String, required: true },
     // Display mode draws each line's display period in place of the timing regions.
     displayMode: { type: Boolean, default: false },
     mixMode: { type: Boolean, default: false },

@@ -62,11 +62,12 @@
           :class="{ 'is-in-drawer': isCompact }"
         >
           <span class="label">Playback track</span>
-          <track-select kind="vocals" v-model="playerTrackChoice" />
+          <track-select id="lyrics-playback-track" kind="vocals" v-model="playerTrackChoice" />
         </label>
         <div class="level-item playback-field" :class="{ 'is-in-drawer': isCompact }">
           <span id="lyrics-playback-rate-label" class="label">Playback rate</span>
           <b-numberinput
+            id="lyrics-playback-rate"
             aria-labelledby="lyrics-playback-rate-label"
             :model-value="playbackRate"
             @update:model-value="(v) => (playbackRate = Number(v ?? playbackRate))"
@@ -85,7 +86,11 @@
               <b-icon size="is-small" icon="circle-question"></b-icon>
             </viewport-tooltip>
           </span>
-          <b-switch v-model="preservePitch" ariaLabelledby="lyrics-preserve-pitch-label" />
+          <b-switch
+            id="lyrics-preserve-pitch"
+            v-model="preservePitch"
+            ariaLabelledby="lyrics-preserve-pitch-label"
+          />
         </div>
       </Teleport>
       <div class="level-item">
@@ -108,7 +113,11 @@
       </div>
       <Teleport defer to="#drawer-settings-lyrics" :disabled="!isCompact">
         <div class="level-item" :class="{ 'is-in-drawer': isCompact }">
-          <b-checkbox class="magic-slashes" type="is-primary" v-model="magicSlashes"
+          <b-checkbox
+            id="lyrics-magic-slashes"
+            class="magic-slashes"
+            type="is-primary"
+            v-model="magicSlashes"
             >Magic Slashes</b-checkbox
           >
           <viewport-tooltip
@@ -121,6 +130,7 @@
     </div>
     <!-- A new song starts the player over, while another track of the same song keeps its place. -->
     <song-player
+      slider-id="lyrics-position"
       :key="songKey"
       :file="playerFile"
       :playback-rate="playbackRate"
@@ -163,7 +173,11 @@
       </p>
       <div class="field">
         <label id="auto-split-language-label" class="label">Language</label>
-        <b-select v-model="splitLanguage" aria-labelledby="auto-split-language-label">
+        <b-select
+          id="lyrics-auto-split-language"
+          v-model="splitLanguage"
+          aria-labelledby="auto-split-language-label"
+        >
           <option :value="null">None</option>
           <option value="en">English</option>
           <option value="fr">French</option>
@@ -172,7 +186,11 @@
       </div>
       <div class="field">
         <label id="auto-split-page-size-label" class="label">Lines per page</label>
-        <b-select v-model="pageSize" aria-labelledby="auto-split-page-size-label">
+        <b-select
+          id="lyrics-auto-split-page-size"
+          v-model="pageSize"
+          aria-labelledby="auto-split-page-size-label"
+        >
           <option :value="null">No split</option>
           <option :value="2">2</option>
           <option :value="3">3</option>

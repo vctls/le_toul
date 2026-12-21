@@ -15,9 +15,16 @@
           your files or your other projects. They can still read the lyrics and timings of this
           project, draw anything on the video, and slow your browser down.
         </b-message>
-        <file-upload label="File" expanded accept=".js,.mjs" v-model="file" />
+        <file-upload
+          id="install-plugin-file"
+          label="File"
+          expanded
+          accept=".js,.mjs"
+          v-model="file"
+        />
         <b-field label="Or paste its code">
           <b-input
+            id="install-plugin-code"
             :model-value="code"
             @update:model-value="(text?: string | number) => (code = String(text ?? ''))"
             type="textarea"

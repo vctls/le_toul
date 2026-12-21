@@ -1,8 +1,13 @@
 <template>
   <div class="song-player">
-    <playback-transport :player="player">
+    <playback-transport :player="player" :slider-id="sliderId">
       <template v-if="overviewBuffer" #slider>
-        <overview-strip :player="player" :buffer="overviewBuffer" @grab="claimMediaKeys(player)" />
+        <overview-strip
+          :player="player"
+          :buffer="overviewBuffer"
+          :slider-id="sliderId"
+          @grab="claimMediaKeys(player)"
+        />
       </template>
     </playback-transport>
   </div>
@@ -20,6 +25,7 @@ export default defineComponent({
   components: { PlaybackTransport, OverviewStrip },
   props: {
     file: { type: Object as PropType<Blob | null>, default: null },
+    sliderId: { type: String, required: true },
     playbackRate: { type: Number, default: 1 },
     preservePitch: { type: Boolean, default: true },
   },

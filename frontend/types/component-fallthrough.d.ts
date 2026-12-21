@@ -6,6 +6,7 @@
 // relies on being forwarded, not a general HTML catch-all.
 declare module "vue" {
   interface ComponentCustomProps {
+    id?: string;
     name?: string;
     title?: string;
     disabled?: boolean;

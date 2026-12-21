@@ -1,6 +1,7 @@
 <template>
   <div class="style-override-fields">
     <font-field
+      :id="`${idPrefix}-font`"
       v-model="fontName"
       @face-switches="
         (switches) => {
@@ -11,6 +12,7 @@
     />
     <b-field horizontal label="Font Size">
       <b-numberinput
+        :id="`${idPrefix}-font-size`"
         expanded
         :model-value="fontSize"
         @update:model-value="(v: number | null | undefined) => (fontSize = Number(v ?? fontSize))"
@@ -18,19 +20,28 @@
       />
     </b-field>
     <b-field horizontal label="Bold">
-      <b-switch v-model="bold" />
+      <b-switch :id="`${idPrefix}-bold`" v-model="bold" />
     </b-field>
     <b-field horizontal label="Italic">
-      <b-switch v-model="italic" />
+      <b-switch :id="`${idPrefix}-italic`" v-model="italic" />
     </b-field>
     <b-field horizontal label="Primary Color">
-      <color-field v-model="primary" :label="`${name} primary color`" />
+      <color-field
+        :id="`${idPrefix}-primary-color`"
+        v-model="primary"
+        :label="`${name} primary color`"
+      />
     </b-field>
     <b-field v-if="withSecondary" horizontal label="Secondary Color">
-      <color-field v-model="secondary" :label="`${name} secondary color`" />
+      <color-field
+        :id="`${idPrefix}-secondary-color`"
+        v-model="secondary"
+        :label="`${name} secondary color`"
+      />
     </b-field>
     <b-field horizontal label="Outline Width">
       <b-numberinput
+        :id="`${idPrefix}-outline-width`"
         expanded
         :model-value="outlineWidth"
         :min="0"
@@ -43,10 +54,15 @@
       />
     </b-field>
     <b-field v-if="outlineWidth > 0" horizontal label="Outline Color">
-      <color-field v-model="outline" :label="`${name} outline color`" />
+      <color-field
+        :id="`${idPrefix}-outline-color`"
+        v-model="outline"
+        :label="`${name} outline color`"
+      />
     </b-field>
     <b-field horizontal label="Shadow Offset X">
       <b-numberinput
+        :id="`${idPrefix}-shadow-x`"
         expanded
         :model-value="shadowX"
         :step="0.5"
@@ -57,6 +73,7 @@
     </b-field>
     <b-field horizontal label="Shadow Offset Y">
       <b-numberinput
+        :id="`${idPrefix}-shadow-y`"
         expanded
         :model-value="shadowY"
         :step="0.5"
@@ -66,7 +83,11 @@
       />
     </b-field>
     <b-field v-if="shadowX !== 0 || shadowY !== 0" horizontal label="Shadow Color">
-      <color-field v-model="shadow" :label="`${name} shadow color`" />
+      <color-field
+        :id="`${idPrefix}-shadow-color`"
+        v-model="shadow"
+        :label="`${name} shadow color`"
+      />
     </b-field>
   </div>
 </template>
@@ -90,6 +111,7 @@ export default defineComponent({
     base: { type: Object as PropType<KaraokeOptions>, required: true },
     // What the override styles, which names its color fields for screen readers.
     name: { type: String, required: true },
+    idPrefix: { type: String, required: true },
     withSecondary: { type: Boolean, default: true },
   },
   emits: {

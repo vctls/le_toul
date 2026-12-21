@@ -8,6 +8,7 @@
       v-for="voice in voices"
       :key="voice"
       :label="voice"
+      :id-prefix="`submit-voice-${encodeURIComponent(voice)}-style`"
       :override="settingsStore.getVoiceStyle(voice) ?? {}"
       :base="settingsStore.videoOptions"
       @set="(field, value) => settingsStore.setVoiceStyleField(voice, field, value)"

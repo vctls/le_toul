@@ -12,6 +12,7 @@
     <span class="transport-time">{{ loading ? "Loading…" : formatTime(time) }}</span>
     <slot name="slider">
       <input
+        :id="sliderId"
         class="transport-slider"
         type="range"
         aria-label="Playback position"
@@ -40,6 +41,7 @@ export default defineComponent({
   components: { BIcon },
   props: {
     player: { type: Object as PropType<WebAudioPlayer>, required: true },
+    sliderId: { type: String, required: true },
   },
   data() {
     return { paused: true, loading: true, time: 0, duration: 0 };

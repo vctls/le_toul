@@ -32,6 +32,7 @@
         <b-field v-if="modes.length > 1" label="What to sync">
           <div class="mode-choices">
             <b-radio
+              id="auto-sync-mode-fill"
               v-if="modes.includes('fill')"
               v-model="mode"
               native-value="fill"
@@ -40,6 +41,7 @@
               {{ fillLabel }}
             </b-radio>
             <b-radio
+              id="auto-sync-mode-selected"
               v-if="modes.includes('selected')"
               v-model="mode"
               native-value="selected"
@@ -47,7 +49,12 @@
             >
               {{ selectedLabel }}
             </b-radio>
-            <b-radio v-model="mode" native-value="replace" :disabled="isSyncing">
+            <b-radio
+              id="auto-sync-mode-replace"
+              v-model="mode"
+              native-value="replace"
+              :disabled="isSyncing"
+            >
               Every syllable, replacing the timings already there
             </b-radio>
           </div>
@@ -60,6 +67,7 @@
           message="How long before the voice each syllable starts. At 0, it starts with the voice."
         >
           <b-numberinput
+            id="auto-sync-lead"
             :model-value="lead"
             :min="0"
             :max="maxLead"

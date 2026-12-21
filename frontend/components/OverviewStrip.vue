@@ -13,6 +13,7 @@
     <!-- Keyboards and screen readers seek with this, and the pointer with the strip around it. -->
     <input
       v-if="slider"
+      :id="sliderId"
       ref="slider"
       class="transport-slider"
       type="range"
@@ -81,6 +82,7 @@ export default defineComponent({
     centered: { type: Boolean, default: false },
     // Without the slider, the strip is a second view of the transport's own.
     slider: { type: Boolean, default: true },
+    sliderId: { type: String, default: undefined },
     // A thin line showing only the view, the flags and the playhead. A touch on it asks to expand.
     collapsed: { type: Boolean, default: false },
   },

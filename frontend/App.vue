@@ -153,10 +153,14 @@
         will be kept. Save anything you want to keep first.
       </p>
       <div class="mt-4">
-        <b-checkbox v-model="resetsStylingOnStartOver">Also reset the fonts and colors</b-checkbox>
+        <b-checkbox id="start-over-reset-styling" v-model="resetsStylingOnStartOver"
+          >Also reset the fonts and colors</b-checkbox
+        >
       </div>
       <div v-if="hasPlugins" class="mt-2">
-        <b-checkbox v-model="resetsPluginsOnStartOver">Also reset the plugin settings</b-checkbox>
+        <b-checkbox id="start-over-reset-plugins" v-model="resetsPluginsOnStartOver"
+          >Also reset the plugin settings</b-checkbox
+        >
       </div>
       <source-file-download-links
         class="mt-4"

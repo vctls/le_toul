@@ -8,7 +8,7 @@ import { Region, RegionParams } from "@/lib/wavesurferPlugins/OpenEndedRegionPlu
  * The regions the adjuster draws for `segments`, by segment index.
  */
 function regionsFor(segments: TimedSegment[]) {
-  const wrapper = shallowMount(TimingAdjuster, { props: { segments } });
+  const wrapper = shallowMount(TimingAdjuster, { props: { segments, sliderId: "position" } });
   return Object.fromEntries(
     (wrapper.vm.regions as RegionParams[]).map(({ id, start, review }) => [
       Number(id?.split("_")[1]),
@@ -81,7 +81,11 @@ describe("TimingAdjuster region playback", () => {
    */
   function adjusterWhile(paused: boolean) {
     const wrapper = shallowMount(TimingAdjuster, {
-      props: { segments: [{ text: "one", start: 9, end: 10 }], prerollSeconds: 2 },
+      props: {
+        segments: [{ text: "one", start: 9, end: 10 }],
+        prerollSeconds: 2,
+        sliderId: "position",
+      },
     });
     const player = wrapper.vm.player;
     vi.spyOn(player, "paused", "get").mockReturnValue(paused);
@@ -128,7 +132,7 @@ describe("TimingAdjuster floating overview", () => {
   function immersiveAdjuster() {
     vi.useFakeTimers();
     const wrapper = shallowMount(TimingAdjuster, {
-      props: { segments: [], immersive: true },
+      props: { segments: [], immersive: true, sliderId: "position" },
       global: {
         stubs: { Wavesurfer: { template: "<div />", methods: { endSwipeMomentum() {} } } },
       },
@@ -170,7 +174,7 @@ describe("TimingAdjuster floating overview", () => {
   });
 
   it("never expands outside immersive mode", () => {
-    const wrapper = shallowMount(TimingAdjuster, { props: { segments: [] } });
+    const wrapper = shallowMount(TimingAdjuster, { props: { segments: [], sliderId: "position" } });
     const adjuster = wrapper.vm as unknown as {
       floatingOverview: { expanded: boolean };
       expandFloatingOverview(): void;

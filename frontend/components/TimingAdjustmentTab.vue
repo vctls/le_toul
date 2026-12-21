@@ -122,7 +122,7 @@
           :disabled="!hasTimings && !pass"
           @click="resetTimings"
         />
-        <voice-selector />
+        <voice-selector id="adjust-voice" />
       </div>
     </div>
     <help-section>
@@ -170,7 +170,9 @@
         </p>
         <p class="legacy-tab-switch">
           Looking for the old timing tab?
-          <b-switch v-model="legacyTimingStore.isShown">Show it</b-switch>
+          <b-switch id="adjust-legacy-timings" v-model="legacyTimingStore.isShown"
+            >Show it</b-switch
+          >
         </p>
       </template>
       <template v-else>
@@ -408,6 +410,7 @@
             </b-field>
             <b-field label="Playback rate" horizontal>
               <b-numberinput
+                id="adjust-playback-rate"
                 expanded
                 :model-value="playbackRate"
                 @update:model-value="
@@ -428,10 +431,11 @@
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip>
               </template>
-              <b-switch v-model="preservePitch"></b-switch>
+              <b-switch id="adjust-preserve-pitch" v-model="preservePitch"></b-switch>
             </b-field>
             <b-field label="Playhead preroll (seconds)" horizontal>
               <b-numberinput
+                id="adjust-preroll"
                 expanded
                 :model-value="prerollSeconds"
                 @update:model-value="
@@ -444,11 +448,17 @@
               />
             </b-field>
             <b-field v-if="vocalTrack && !mixMode" label="Playback track" horizontal>
-              <track-select kind="vocals" expanded v-model="playbackTrackChoice" />
+              <track-select
+                id="adjust-playback-track"
+                kind="vocals"
+                expanded
+                v-model="playbackTrackChoice"
+              />
             </b-field>
             <template v-if="mixMode">
               <b-field v-if="mediaStore.backingSources.length > 1" label="Backing track" horizontal>
                 <track-select
+                  id="adjust-backing-track"
                   kind="backing"
                   :include-full="false"
                   expanded
@@ -467,6 +477,7 @@
                   </viewport-tooltip>
                 </template>
                 <b-switch
+                  id="adjust-restore-gaps"
                   v-model="videoOptions.restoreGaps"
                   ariaLabelledby="mix-restore-gaps-label"
                 ></b-switch>
@@ -478,6 +489,7 @@
                 horizontal
               >
                 <b-numberinput
+                  :id="field.id"
                   expanded
                   :model-value="videoOptions[field.option]"
                   @update:model-value="
@@ -500,7 +512,10 @@
                     <b-icon size="is-small" icon="circle-question"></b-icon>
                   </viewport-tooltip>
                 </template>
-                <b-switch v-model="videoOptions.restorePausesInLines"></b-switch>
+                <b-switch
+                  id="adjust-restore-pauses-in-lines"
+                  v-model="videoOptions.restorePausesInLines"
+                ></b-switch>
               </b-field>
               <b-field horizontal :message="mixLevelLabel">
                 <template #label>
@@ -541,7 +556,7 @@
                     <b-icon size="is-small" icon="circle-question"></b-icon>
                   </viewport-tooltip>
                 </template>
-                <b-switch v-model="mixAtBackingLevel"></b-switch>
+                <b-switch id="adjust-compensate-gain" v-model="mixAtBackingLevel"></b-switch>
               </b-field>
               <b-field label="Mix settings" horizontal>
                 <b-button
@@ -556,6 +571,7 @@
             </template>
             <b-field v-if="isAdjustMode" label="Shift all timings (ms)" horizontal>
               <b-numberinput
+                id="adjust-shift-ms"
                 expanded
                 :model-value="shiftMs"
                 @update:model-value="
@@ -585,6 +601,7 @@
       />
     </div>
     <timing-adjuster
+      slider-id="adjust-position"
       v-if="songFile"
       ref="timing-adjuster"
       :segments="displayedSegments"
@@ -818,10 +835,28 @@ const MIX_PLAYBACK_DELAY_MS = 400;
 const MIX_APPLIED_MS = 1500;
 
 const GAP_FIELDS = [
-  { option: "gapPreRoll", label: "Mute before a line (seconds)", step: 0.1, min: -GAP_MAX_LEAD },
-  { option: "gapPostRoll", label: "Mute after a line (seconds)", step: 0.1, min: 0 },
-  { option: "gapMinLength", label: "Shortest gap (seconds)", step: 0.5, min: 0 },
-  { option: "gapFade", label: "Fade (seconds)", step: 0.05, min: 0 },
+  {
+    option: "gapPreRoll",
+    id: "adjust-gap-pre-roll",
+    label: "Mute before a line (seconds)",
+    step: 0.1,
+    min: -GAP_MAX_LEAD,
+  },
+  {
+    option: "gapPostRoll",
+    id: "adjust-gap-post-roll",
+    label: "Mute after a line (seconds)",
+    step: 0.1,
+    min: 0,
+  },
+  {
+    option: "gapMinLength",
+    id: "adjust-gap-min-length",
+    label: "Shortest gap (seconds)",
+    step: 0.5,
+    min: 0,
+  },
+  { option: "gapFade", id: "adjust-gap-fade", label: "Fade (seconds)", step: 0.05, min: 0 },
 ] as const;
 
 // How far the voices are timed: every segment has an unflagged start, and the last one an end too.

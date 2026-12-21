@@ -17,7 +17,7 @@
     </template>
     <div class="title-row">
       <h2 class="title">Song Timing</h2>
-      <voice-selector />
+      <voice-selector id="timing-voice" />
     </div>
     <help-section>
       <p>
@@ -91,6 +91,7 @@
           <b-field class="has-addons">
             <template v-for="val in [0.3, 0.5, 0.7, 0.9, 1.0, 1.5]" :key="val">
               <b-radio-button
+                :id="`timing-speed-${val}`"
                 :size="isMobile ? 'is-small' : ''"
                 v-model="playbackRate"
                 :native-value="val"
@@ -112,7 +113,11 @@
               <b-icon size="is-small" icon="circle-question"></b-icon>
             </viewport-tooltip>
           </template>
-          <b-switch v-model="preservePitch" :size="isMobile ? 'is-small' : ''"></b-switch>
+          <b-switch
+            id="timing-preserve-pitch"
+            v-model="preservePitch"
+            :size="isMobile ? 'is-small' : ''"
+          ></b-switch>
         </b-field>
       </div>
     </div>
@@ -120,6 +125,7 @@
     <div class="seek-bar">
       <span class="seek-time">{{ formatTime(currentTime) }}</span>
       <input
+        id="timing-position"
         class="seek-slider"
         type="range"
         min="0"

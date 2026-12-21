@@ -21,6 +21,7 @@
               </viewport-tooltip>
             </template>
             <b-radio-button
+              id="submit-count-in-mode-none"
               v-model="videoOptions.countInMode"
               native-value="none"
               type="is-primary is-light is-outlined"
@@ -28,6 +29,7 @@
               <span>None</span>
             </b-radio-button>
             <b-radio-button
+              id="submit-count-in-mode-screen"
               v-model="videoOptions.countInMode"
               native-value="screen"
               type="is-primary is-light is-outlined"
@@ -35,6 +37,7 @@
               <span>Screen start</span>
             </b-radio-button>
             <b-radio-button
+              id="submit-count-in-mode-line"
               v-model="videoOptions.countInMode"
               native-value="line"
               type="is-primary is-light is-outlined"
@@ -53,7 +56,10 @@
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip>
               </template>
-              <b-switch v-model="videoOptions.dynamicCountIns"></b-switch>
+              <b-switch
+                id="submit-dynamic-count-ins"
+                v-model="videoOptions.dynamicCountIns"
+              ></b-switch>
             </b-field>
             <b-field horizontal>
               <template #label>
@@ -71,6 +77,7 @@
               </template>
               <b-field>
                 <b-input
+                  id="submit-count-in-text"
                   ref="countInInput"
                   expanded
                   :model-value="videoOptions.countInText"
@@ -98,6 +105,7 @@
                 </viewport-tooltip>
               </template>
               <b-numberinput
+                id="submit-count-in-gap"
                 expanded
                 :model-value="videoOptions.countInThreshold"
                 :min="0.5"
@@ -121,6 +129,7 @@
                 </viewport-tooltip>
               </template>
               <b-numberinput
+                id="submit-count-in-duration"
                 expanded
                 :model-value="videoOptions.countInDuration"
                 :min="0.5"
@@ -148,6 +157,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-instrumental-threshold"
               expanded
               :model-value="videoOptions.instrumentalThreshold"
               :min="0"
@@ -171,7 +181,10 @@
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip> </template
-            ><b-switch v-model="videoOptions.addStaggeredLines"></b-switch
+            ><b-switch
+              id="submit-staggered-lines"
+              v-model="videoOptions.addStaggeredLines"
+            ></b-switch
           ></b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal>
             <template #label>
@@ -184,6 +197,7 @@
               </viewport-tooltip>
             </template>
             <b-select
+              id="submit-highlight-mode"
               expanded
               v-bind="{ 'aria-labelledby': 'highlight-label' }"
               :model-value="videoOptions.highlightMode"
@@ -203,7 +217,10 @@
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip> </template
-            ><b-switch v-model="videoOptions.useStoredDisplayPeriods"></b-switch
+            ><b-switch
+              id="submit-stored-display-periods"
+              v-model="videoOptions.useStoredDisplayPeriods"
+            ></b-switch
           ></b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal>
             <template #label>
@@ -214,11 +231,12 @@
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip> </template
-            ><b-switch v-model="showLayoutPages"></b-switch
+            ><b-switch id="submit-layout-pages" v-model="showLayoutPages"></b-switch
           ></b-field>
         </settings-section>
         <settings-section title="Background" id="background" initially-open>
           <file-upload
+            id="submit-background-file"
             horizontal
             expanded
             name="background-upload"
@@ -229,7 +247,7 @@
             @update:model-value="onBackgroundSelect"
           />
           <b-field v-if="background" horizontal label="Use Background">
-            <b-switch v-model="videoOptions.useBackground"></b-switch
+            <b-switch id="submit-use-background" v-model="videoOptions.useBackground"></b-switch
           ></b-field>
           <b-field v-if="background && videoOptions.useBackground" horizontal>
             <template #label>
@@ -241,7 +259,7 @@
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip>
             </template>
-            <b-select v-model="videoOptions.backgroundFit" expanded>
+            <b-select id="submit-background-fit" v-model="videoOptions.backgroundFit" expanded>
               <option value="fill">Fill</option>
               <option value="fit">Fit</option>
             </b-select>
@@ -260,6 +278,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-background-offset"
               expanded
               :model-value="mediaStore.backgroundVideoOffset"
               :step="0.05"
@@ -279,6 +298,7 @@
             label="Backing Track"
           >
             <track-select
+              id="submit-backing-track"
               kind="backing"
               :include-full="advancedStore.isAdvanced"
               expanded
@@ -299,7 +319,7 @@
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip> </template
-            ><b-switch v-model="videoOptions.restoreGaps"></b-switch
+            ><b-switch id="submit-restore-gaps" v-model="videoOptions.restoreGaps"></b-switch
           ></b-field>
           <b-field horizontal :message="loudnessMessage">
             <template #label>
@@ -312,6 +332,7 @@
               </viewport-tooltip>
             </template>
             <b-switch
+              id="submit-raise-loudness"
               v-model="videoOptions.raiseLoudness"
               ariaLabelledby="raise-loudness-label"
             ></b-switch>
@@ -327,7 +348,11 @@
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip>
               </template>
-              <b-switch v-model="compensateGain" ariaLabelledby="compensate-gain-label"></b-switch>
+              <b-switch
+                id="submit-compensate-gain"
+                v-model="compensateGain"
+                ariaLabelledby="compensate-gain-label"
+              ></b-switch>
             </b-field>
             <b-field horizontal>
               <template #label>
@@ -340,6 +365,7 @@
                 </viewport-tooltip>
               </template>
               <bounded-number-input
+                id="submit-target-loudness"
                 v-model="videoOptions.loudnessTarget"
                 aria-label="Target loudness"
                 :min="loudnessTargetRange.min"
@@ -359,6 +385,7 @@
                 </viewport-tooltip>
               </template>
               <bounded-number-input
+                id="submit-max-limiting"
                 v-model="videoOptions.maxLimiting"
                 aria-label="Max limiting"
                 :min="maxLimitingRange.min"
@@ -379,6 +406,7 @@
               </viewport-tooltip>
             </template>
             <b-select
+              id="submit-output-format"
               expanded
               :model-value="videoOptions.outputFormat"
               @update:model-value="(v: string) => (videoOptions.outputFormat = v as OutputFormat)"
@@ -389,14 +417,14 @@
             </b-select>
           </b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal label="Resolution">
-            <b-select v-model="videoOptions.resolution" expanded>
+            <b-select id="submit-resolution" v-model="videoOptions.resolution" expanded>
               <option v-for="resolution in resolutions" :key="resolution" :value="resolution">
                 {{ resolution }}
               </option>
             </b-select>
           </b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal label="Frame Rate">
-            <b-select v-model="videoOptions.frameRate" expanded>
+            <b-select id="submit-frame-rate" v-model="videoOptions.frameRate" expanded>
               <option v-for="rate in frameRates" :key="rate" :value="rate">{{ rate }} fps</option>
             </b-select>
           </b-field>
@@ -411,6 +439,7 @@
               </viewport-tooltip>
             </template>
             <b-select
+              id="submit-quality"
               expanded
               :model-value="videoOptions.quality"
               @update:model-value="(v: string) => (videoOptions.quality = v as RenderQuality)"
@@ -431,7 +460,7 @@
               >
                 <b-icon size="is-small" icon="circle-question"></b-icon>
               </viewport-tooltip> </template
-            ><b-switch v-model="videoOptions.addTitleScreen"></b-switch
+            ><b-switch id="submit-title-screen" v-model="videoOptions.addTitleScreen"></b-switch
           ></b-field>
           <template v-if="videoOptions.addTitleScreen">
             <b-field horizontal>
@@ -445,6 +474,7 @@
                 </viewport-tooltip>
               </template>
               <b-numberinput
+                id="submit-title-screen-duration"
                 expanded
                 :model-value="videoOptions.titleScreenDuration"
                 :min="0.5"
@@ -470,6 +500,7 @@
                 </viewport-tooltip>
               </template>
               <b-input
+                id="submit-hint-note"
                 expanded
                 aria-label="Hint note"
                 :model-value="mediaStore.hintNote ?? ''"
@@ -488,7 +519,7 @@
                 >
                   <b-icon size="is-small" icon="circle-question"></b-icon>
                 </viewport-tooltip> </template
-              ><b-switch v-model="videoOptions.showTitle"></b-switch
+              ><b-switch id="submit-show-title" v-model="videoOptions.showTitle"></b-switch
             ></b-field>
             <b-field v-if="videoOptions.showTitle" horizontal>
               <template #label>
@@ -501,6 +532,7 @@
                 </viewport-tooltip>
               </template>
               <b-numberinput
+                id="submit-title-separator"
                 expanded
                 :model-value="videoOptions.titleSeparatorThickness"
                 :min="0"
@@ -521,11 +553,13 @@
         </settings-section>
         <settings-section title="Fonts and Colors" id="fonts-and-colors">
           <font-field
+            id="submit-font"
             v-model="videoOptions.font.name"
             @face-switches="(switches) => Object.assign(videoOptions.font, switches)"
           />
           <b-field horizontal label="Font Size"
             ><b-numberinput
+              id="submit-font-size"
               expanded
               :model-value="videoOptions.font.size"
               @update:model-value="
@@ -538,27 +572,39 @@
           <!-- The renderer draws bold unless told otherwise. -->
           <b-field horizontal label="Bold"
             ><b-switch
+              id="submit-bold"
               :model-value="videoOptions.font.bold !== false"
               @update:model-value="(bold: boolean) => (videoOptions.font.bold = bold)"
             ></b-switch
           ></b-field>
           <b-field horizontal label="Italic"
             ><b-switch
+              id="submit-italic"
               :model-value="videoOptions.font.italic === true"
               @update:model-value="(italic: boolean) => (videoOptions.font.italic = italic)"
             ></b-switch
           ></b-field>
           <b-field horizontal label="Background Color"
-            ><color-field v-model="videoOptions.color.background" label="background color"
+            ><color-field
+              id="submit-background-color"
+              v-model="videoOptions.color.background"
+              label="background color"
           /></b-field>
           <b-field horizontal label="Primary Color"
-            ><color-field v-model="videoOptions.color.primary" label="primary color"
+            ><color-field
+              id="submit-primary-color"
+              v-model="videoOptions.color.primary"
+              label="primary color"
           /></b-field>
           <b-field horizontal label="Secondary Color"
-            ><color-field v-model="videoOptions.color.secondary" label="secondary color"
+            ><color-field
+              id="submit-secondary-color"
+              v-model="videoOptions.color.secondary"
+              label="secondary color"
           /></b-field>
           <b-field horizontal label="Outline Width"
             ><b-numberinput
+              id="submit-outline-width"
               expanded
               :model-value="videoOptions.outlineWidth"
               :min="0"
@@ -572,7 +618,10 @@
             ></b-numberinput
           ></b-field>
           <b-field v-if="videoOptions.color.outline" horizontal label="Outline Color"
-            ><color-field v-model="videoOptions.color.outline" label="outline color"
+            ><color-field
+              id="submit-outline-color"
+              v-model="videoOptions.color.outline"
+              label="outline color"
           /></b-field>
           <b-field horizontal>
             <template #label>
@@ -585,6 +634,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-shadow-x"
               expanded
               :model-value="videoOptions.shadowX"
               :step="0.5"
@@ -607,6 +657,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-shadow-y"
               expanded
               :model-value="videoOptions.shadowY"
               :step="0.5"
@@ -619,10 +670,14 @@
             ></b-numberinput>
           </b-field>
           <b-field v-if="videoOptions.color.shadow" horizontal label="Shadow Color"
-            ><color-field v-model="videoOptions.color.shadow" label="shadow color"
+            ><color-field
+              id="submit-shadow-color"
+              v-model="videoOptions.color.shadow"
+              label="shadow color"
           /></b-field>
           <b-field horizontal label="Lyric Vertical Alignment"
             ><b-radio-button
+              id="submit-vertical-alignment-top"
               v-model="videoOptions.verticalAlignment"
               :native-value="VerticalAlignment.Top"
               type="is-primary is-light is-outlined"
@@ -631,6 +686,7 @@
             </b-radio-button>
 
             <b-radio-button
+              id="submit-vertical-alignment-middle"
               v-model="videoOptions.verticalAlignment"
               :native-value="VerticalAlignment.Middle"
               type="is-primary is-light is-outlined"
@@ -639,6 +695,7 @@
             </b-radio-button>
 
             <b-radio-button
+              id="submit-vertical-alignment-bottom"
               v-model="videoOptions.verticalAlignment"
               :native-value="VerticalAlignment.Bottom"
               type="is-primary is-light is-outlined"
@@ -657,6 +714,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-line-spacing"
               expanded
               :model-value="videoOptions.lineSpacing"
               :min="0.5"
@@ -685,6 +743,7 @@
               </viewport-tooltip>
             </template>
             <b-numberinput
+              id="submit-top-margin"
               expanded
               :model-value="videoOptions.topMargin"
               :min="0"
@@ -699,6 +758,7 @@
           </b-field>
           <voice-style-settings v-if="voices.length > 1" />
           <style-override-row
+            id-prefix="submit-title-style"
             v-if="videoOptions.addTitleScreen && videoOptions.showTitle"
             label="Title"
             tooltip="Draw the title on the title screen with a font and colors of its own. When this is off, the title is drawn like the lyrics."
@@ -717,6 +777,7 @@
             "
           />
           <style-override-row
+            id-prefix="submit-artist-style"
             v-if="videoOptions.addTitleScreen && videoOptions.showTitle"
             label="Artist"
             tooltip="Draw the artist's name on the title screen with a font and colors of its own. When this is off, it is drawn like the title."
@@ -765,7 +826,11 @@
           horizontal
           style="margin-bottom: 0.5em"
         >
-          <track-select kind="backing" v-model="mediaStore.previewTrackSource" />
+          <track-select
+            id="submit-preview-track"
+            kind="backing"
+            v-model="mediaStore.previewTrackSource"
+          />
         </b-field>
         <b-field v-if="activeEffects.length > 0" horizontal style="margin-bottom: 0.5em">
           <template #label>
@@ -777,7 +842,11 @@
               <b-icon size="is-small" icon="circle-question"></b-icon>
             </viewport-tooltip>
           </template>
-          <b-switch v-model="showPreviewEffects" ariaLabelledby="preview-effects-label"></b-switch>
+          <b-switch
+            id="submit-preview-effects"
+            v-model="showPreviewEffects"
+            ariaLabelledby="preview-effects-label"
+          ></b-switch>
         </b-field>
         <video-preview
           v-if="songFile"

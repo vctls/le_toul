@@ -15,6 +15,7 @@
         </viewport-tooltip>
       </template>
       <b-switch
+        :id="fieldId('enabled')"
         :model-value="setting.enabled"
         :ariaLabelledby="labelId"
         @update:model-value="(enabled: boolean) => update({ enabled })"
@@ -31,6 +32,7 @@
         </template>
         <b-numberinput
           v-if="spec.kind === 'number'"
+          :id="fieldId(name)"
           v-bind="{ 'aria-labelledby': optionLabelId(name) }"
           expanded
           :model-value="Number(options[name])"
@@ -43,12 +45,14 @@
         ></b-numberinput>
         <b-switch
           v-else-if="spec.kind === 'toggle'"
+          :id="fieldId(name)"
           :model-value="options[name] === true"
           :ariaLabelledby="optionLabelId(name)"
           @update:model-value="(on: boolean) => setOption(name, on)"
         ></b-switch>
         <b-select
           v-else-if="spec.kind === 'choice'"
+          :id="fieldId(name)"
           expanded
           v-bind="{ 'aria-labelledby': optionLabelId(name) }"
           :model-value="options[name]"
@@ -60,6 +64,7 @@
         </b-select>
         <color-field
           v-else
+          :id="fieldId(name)"
           :model-value="Color.parse(String(options[name]))"
           :label="`${effect.name} ${spec.label}`.toLowerCase()"
           @update:model-value="(c: Color) => setOption(name, c.toString('hex'))"
@@ -74,6 +79,7 @@
           </viewport-tooltip>
         </template>
         <track-select
+          :id="fieldId(picker.name)"
           expanded
           include-auto
           v-bind="{ 'aria-labelledby': optionLabelId(picker.name) }"
@@ -171,6 +177,9 @@ export default defineComponent({
   methods: {
     optionLabelId(option: string): string {
       return `effect-${this.effect.id}-${option}-label`;
+    },
+    fieldId(option: string): string {
+      return `submit-effect-${this.effect.id}-${option}`;
     },
     update(change: Partial<EffectSetting>) {
       this.write({ ...this.setting, ...change });

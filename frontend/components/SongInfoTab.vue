@@ -19,6 +19,7 @@
       <div class="files-panel files-panel-song">
         <div class="box">
           <file-upload
+            id="song-file"
             name="song-file-upload"
             label="Upload a file from your computer"
             tooltip="The full song, as audio or video. Its vocals are separated out to make the backing track."
@@ -30,6 +31,7 @@
               <span v-html="youtubeError"></span>
             </template>
             <b-input
+              id="song-youtube-url"
               type="text"
               :model-value="mediaStore.youtubeUrl ?? ''"
               @update:model-value="
@@ -48,6 +50,7 @@
           </b-field>
           <b-field label="Song Artist">
             <b-input
+              id="song-artist"
               class="metadata-input"
               name="artist"
               @blur="lyricsLookupStore.lookUp()"
@@ -61,6 +64,7 @@
           </b-field>
           <b-field label="Song Title">
             <b-input
+              id="song-title"
               class="metadata-input"
               name="title"
               @blur="lyricsLookupStore.lookUp()"
@@ -77,6 +81,7 @@
               <template v-for="group in SEPARATION_MODEL_GROUPS" :key="group.label">
                 <div class="model-group-label">{{ group.label }}</div>
                 <b-radio
+                  :id="`song-separation-model-${entry.model}`"
                   v-for="entry in group.models"
                   :key="entry.model"
                   v-model="mediaStore.separationModel"
@@ -160,6 +165,7 @@
         <div class="box existing-files">
           <h3 class="title is-5">Restore existing files</h3>
           <folder-upload
+            id="song-project-folder"
             name="project-folder-upload"
             expanded
             label="Project Folder"
@@ -168,6 +174,7 @@
             @select="onProjectFolderSelect"
           />
           <file-upload
+            id="song-settings-file"
             expanded
             name="settings-file-upload"
             :accept="['.yaml', '.yml']"
@@ -177,6 +184,7 @@
             @update:modelValue="onSettingsFileChange"
           />
           <file-upload
+            id="song-lyrics-file"
             expanded
             name="lyrics-file-upload"
             :accept="['.txt', 'text/plain']"
@@ -186,6 +194,7 @@
             @update:model-value="onLyricsFileSelect"
           />
           <file-upload
+            id="song-timings-file"
             expanded
             name="timings-file-upload"
             :accept="['.txt', '.json']"
@@ -208,6 +217,7 @@
             </ul>
           </b-message>
           <file-upload
+            id="song-backing-track"
             expanded
             name="backing-track-upload"
             label="Backing Track"
@@ -216,6 +226,7 @@
             @update:model-value="(file: File | null) => onUploadedTrackChange('backing', file)"
           />
           <file-upload
+            id="song-vocal-track"
             expanded
             name="vocal-track-upload"
             label="Vocal Track"
@@ -228,11 +239,12 @@
       <div class="files-panel files-panel-other">
         <div class="box font-files">
           <h3 class="title is-5">Fonts</h3>
-          <font-files-field />
+          <font-files-field id="song-font-files" />
         </div>
         <div v-if="advancedStore.isAdvanced" class="box kbp-files">
           <h3 class="title is-5">Karaoke Builder Studio</h3>
           <file-upload
+            id="song-kbp-file"
             expanded
             name="kbp-file-upload"
             :accept="['.kbp']"
@@ -258,6 +270,7 @@
         <div v-if="advancedStore.isAdvanced" class="box ass-files">
           <h3 class="title is-5">ASS Subtitles</h3>
           <file-upload
+            id="song-ass-file"
             expanded
             name="ass-file-upload"
             :accept="['.ass']"
