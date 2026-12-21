@@ -589,9 +589,6 @@ describe("Settings Store", () => {
       store.videoOptions.outlineWidth = 4;
       store.videoOptions.shadowX = 2;
       store.videoOptions.verticalAlignment = VerticalAlignment.Top;
-      store.videoOptions.lineSpacing = 2;
-      store.videoOptions.topMargin = 1;
-      store.videoOptions.bottomMargin = 2;
       store.setTitleStyleField("fontName", "Impact");
       store.setArtistStyleField("fontName", "Impact");
       store.setVoiceStyleField("Anna", "outlineWidth", 2);
@@ -603,17 +600,37 @@ describe("Settings Store", () => {
       expect(store.videoOptions.color.primary.toString()).toBe("#7957d5");
       expect(store.videoOptions.outlineWidth).toBe(DEFAULT_OUTLINE_WIDTH);
       expect(store.videoOptions.shadowX).toBe(0);
-      expect(store.videoOptions.verticalAlignment).toBe(VerticalAlignment.Middle);
-      expect(store.videoOptions.lineSpacing).toBe(DEFAULT_LINE_SPACING);
-      expect(store.videoOptions.topMargin).toBe("auto");
-      expect(store.videoOptions.bottomMargin).toBe("auto");
       expect(store.videoOptions.titleStyle.fontName).toBeUndefined();
       expect(store.videoOptions.titleStyle.fontSize).toBe(45);
       expect(store.videoOptions.artistStyle).toEqual({});
       expect(store.voiceStyles).toEqual({});
       // Other settings and the library stay.
       expect(store.videoOptions.countInMode).toBe("none");
+      expect(store.videoOptions.verticalAlignment).toBe(VerticalAlignment.Top);
       expect(store.fontFaces.map((face) => face.name)).toEqual(["Impact"]);
+    });
+
+    test("resetLayout puts back the settings that place the lyrics", () => {
+      const store = useSettingsStore();
+      Object.assign(store.videoOptions, {
+        voiceLayout: "lyrics",
+        verticalAlignment: VerticalAlignment.Top,
+        lineSpacing: 2,
+        topMargin: 1,
+        bottomMargin: 2,
+        outlineWidth: 4,
+      });
+
+      store.resetLayout();
+
+      expect(store.videoOptions).toMatchObject({
+        voiceLayout: "lanes",
+        verticalAlignment: VerticalAlignment.Middle,
+        lineSpacing: DEFAULT_LINE_SPACING,
+        topMargin: "auto",
+        bottomMargin: "auto",
+        outlineWidth: 4,
+      });
     });
 
     test("resetSettings keeps the library", async () => {

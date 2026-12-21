@@ -321,19 +321,23 @@ const DEFAULT_SETTINGS: VideoSettings = {
   visualEffects: [],
 };
 
-// The settings of the Fonts and Colors card, and the settings of the Lyric Display card that place
-// the lyrics, which Start Over puts back. Keep in sync with the cards.
+// The settings of the Lyric Display card that place the lyrics, which Start Over puts back.
+// Keep in sync with the card.
+const LAYOUT_SETTINGS = [
+  "voiceLayout",
+  "verticalAlignment",
+  "lineSpacing",
+  "topMargin",
+  "bottomMargin",
+] as const;
+
+// The settings of the Fonts and Colors card, which Start Over puts back. Keep in sync with the card.
 const STYLING_SETTINGS = [
   "font",
   "color",
   "outlineWidth",
   "shadowX",
   "shadowY",
-  "verticalAlignment",
-  "voiceLayout",
-  "lineSpacing",
-  "topMargin",
-  "bottomMargin",
   "titleStyle",
   "artistStyle",
 ] as const;
@@ -734,8 +738,18 @@ export const useSettingsStore = defineStore("settings", () => {
   }
 
   /**
+   * Put the settings that place the lyrics back to their defaults.
+   */
+  function resetLayout(): void {
+    const defaults = defaultSettings();
+    for (const key of LAYOUT_SETTINGS) {
+      Object.assign(videoOptions, { [key]: defaults[key] });
+    }
+  }
+
+  /**
    * Puts every setting of the Fonts and Colors card back to its default, the title and voice styles
-   * included, and the settings that place the lyrics. The uploaded fonts stay in the library.
+   * included. The uploaded fonts stay in the library.
    */
   function resetStyling(): void {
     const defaults = defaultSettings();
@@ -921,6 +935,7 @@ export const useSettingsStore = defineStore("settings", () => {
     clearArtistStyle,
     glyphCoverage,
     fonts,
+    resetLayout,
     resetStyling,
     resetVisualEffects,
     resetCountIns,

@@ -81,6 +81,34 @@ test.describe("Starting over", () => {
     await expect(gap).toHaveValue("3");
   });
 
+  for (const resetsLayout of [false, true]) {
+    test(`${resetsLayout ? "resets" : "keeps"} the lyrics layout as asked`, async ({ page }) => {
+      await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      await navigateToTab(page, TabId.Submit);
+      await openSettingsSection(page, "Lyric Display");
+      await fieldFor(page, "Lyric Vertical Alignment")
+        .locator("label.button", { hasText: "Top" })
+        .click();
+      await expect(radioFor(page, "Lyric Vertical Alignment", "0")).toBeChecked();
+
+      await page.getByRole("navigation").getByRole("button", { name: "Start Over" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("checkbox", { name: "Lyrics layout" })).not.toBeChecked();
+      if (resetsLayout) {
+        await dialog.getByText("Lyrics layout", { exact: true }).click();
+      }
+      await dialog.getByRole("button", { name: "Start over" }).click();
+
+      await expect(page).toHaveURL(/#song$/);
+      await page.reload();
+      await navigateToTab(page, TabId.Submit);
+      await openSettingsSection(page, "Lyric Display");
+      await expect(
+        radioFor(page, "Lyric Vertical Alignment", resetsLayout ? "1" : "0"),
+      ).toBeChecked();
+    });
+  }
+
   for (const resetsStyling of [false, true]) {
     test(`keeps the uploaded fonts, and ${resetsStyling ? "resets" : "keeps"} the fonts and colors as asked`, async ({
       page,
@@ -100,11 +128,9 @@ test.describe("Starting over", () => {
 
       await page.getByRole("navigation").getByRole("button", { name: "Start Over" }).click();
       const dialog = page.getByRole("dialog");
-      await expect(
-        dialog.getByRole("checkbox", { name: "Also reset the fonts and colors" }),
-      ).not.toBeChecked();
+      await expect(dialog.getByRole("checkbox", { name: "Fonts and colors" })).not.toBeChecked();
       if (resetsStyling) {
-        await dialog.getByText("Also reset the fonts and colors").click();
+        await dialog.getByText("Fonts and colors", { exact: true }).click();
       }
       await dialog.getByRole("button", { name: "Start over" }).click();
 

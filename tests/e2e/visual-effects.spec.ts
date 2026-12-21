@@ -456,7 +456,7 @@ test.describe("Installed plugins", () => {
     const startOver = page.getByRole("navigation").getByRole("button", { name: "Start Over" });
     const dialog = page.getByRole("dialog");
     const confirm = dialog.getByRole("button", { name: "Start over" });
-    const resets = dialog.getByRole("checkbox", { name: "Also reset the plugin settings" });
+    const resets = dialog.getByRole("checkbox", { name: "Plugin options" });
     await startOver.click();
     await expect(confirm).toBeVisible();
     await expect(resets).toHaveCount(0);
@@ -479,7 +479,7 @@ test.describe("Installed plugins", () => {
     await expect(size).toHaveValue("60");
 
     await startOver.click();
-    await dialog.getByText("Also reset the plugin settings").click();
+    await dialog.getByText("Plugin options", { exact: true }).click();
     await confirm.click();
     await expect(page).toHaveURL(/#song$/);
     await navigateToTab(page, TabId.Submit);

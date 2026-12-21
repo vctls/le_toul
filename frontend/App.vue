@@ -147,19 +147,25 @@
       confirm-label="Start over"
       @confirm="startOver"
     >
-      <p>
+      <p class="mb-2">
         This will discard the current song, tracks, lyrics and timings, set the highlight back to a
         sweep and reset the count-in and loudness settings. Uploaded font files and other settings
         will be kept. Save anything you want to keep first.
       </p>
+      <p>Also reset these settings:</p>
       <div class="mt-4">
+        <b-checkbox id="start-over-reset-layout" v-model="resetsLayoutOnStartOver"
+          >Lyrics layout</b-checkbox
+        >
+      </div>
+      <div class="mt-2">
         <b-checkbox id="start-over-reset-styling" v-model="resetsStylingOnStartOver"
-          >Also reset the fonts and colors</b-checkbox
+          >Fonts and colors</b-checkbox
         >
       </div>
       <div v-if="hasPlugins" class="mt-2">
         <b-checkbox id="start-over-reset-plugins" v-model="resetsPluginsOnStartOver"
-          >Also reset the plugin settings</b-checkbox
+          >Plugin options</b-checkbox
         >
       </div>
       <source-file-download-links
@@ -295,8 +301,9 @@ export default defineComponent({
       appName: appName(),
       isSubmitting: false,
       isConfirmingStartOver: false,
-      // Whether Start Over also puts the Fonts and Colors card, title and voice styles back, and the
-      // settings that place the lyrics.
+      // Whether Start Over also puts back the settings that place the lyrics.
+      resetsLayoutOnStartOver: false,
+      // Whether Start Over also puts the Fonts and Colors card, title and voice styles back.
       resetsStylingOnStartOver: false,
       // Whether Start Over also turns the plugins off and puts their options back.
       resetsPluginsOnStartOver: false,
@@ -554,6 +561,9 @@ export default defineComponent({
       this.settingsStore.videoOptions.highlightMode = DEFAULT_HIGHLIGHT_MODE;
       this.settingsStore.resetCountIns();
       this.settingsStore.resetLoudness();
+      if (this.resetsLayoutOnStartOver) {
+        this.settingsStore.resetLayout();
+      }
       if (this.resetsStylingOnStartOver) {
         this.settingsStore.resetStyling();
       }
