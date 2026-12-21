@@ -132,9 +132,21 @@ export function giveWayToStoredPeriods(renders: VoiceTrackRender[]): void {
   }
 }
 
+// Heights are rounded to whole units, so neighbouring rows of a page can overlap by this much.
+const ROUNDING_OVERLAP = 1;
+
+/**
+ * Check whether two lines overlap by more than the rounding of their heights.
+ */
+function covers(a: SlottedLine, b: SlottedLine): boolean {
+  return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > ROUNDING_OVERLAP;
+}
+
 /**
  * End the trailing time of each line, after it has been sung, where a later line at its height
  * appears, so that the later line keeps its lead time.
+ * On a page that several voices share, the later line may already be shown
+ * when this line has been sung, and this line then leaves at once.
  * A stored end stays where it is.
  */
 export function endTrailingTimesAtLeads(renders: VoiceTrackRender[]): void {
@@ -142,10 +154,21 @@ export function endTrailingTimesAtLeads(renders: VoiceTrackRender[]): void {
   for (const slotted of lines.filter(({ endStored }) => !endStored)) {
     const { line, screen } = slotted;
     const end = displayEndOf(line, screen);
-    const leads = lines
-      .filter((other) => other !== slotted && sameHeight(slotted, other))
+    const others = lines.filter((other) => other !== slotted && sameHeight(slotted, other));
+    const leads = others
       .map((other) => displayStartOf(other.line, other.screen))
       .filter((start) => start >= line.endTimestamp && start < end);
+    const isCovered = others.some(
+      (other) =>
+        other.screen.shared &&
+        covers(slotted, other) &&
+        other.line.singTimestamp > line.singTimestamp &&
+        displayStartOf(other.line, other.screen) < line.endTimestamp &&
+        displayEndOf(other.line, other.screen) > line.endTimestamp,
+    );
+    if (isCovered && line.endTimestamp < end) {
+      leads.push(line.endTimestamp);
+    }
     if (leads.length > 0) {
       line.customDisplayEndTime = Math.min(...leads);
       line.endMoved = true;

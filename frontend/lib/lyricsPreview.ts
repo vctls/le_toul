@@ -349,6 +349,7 @@ function lyricsPages(render: VoiceTrackRender): LyricsScreen[] {
  * out of the pages of every voice in `renders`.
  * A page is placed at its `pageTime`.
  * The line's own page is never the previous or the next page.
+ * A page that several voices share counts as the line's own page in every voice.
  * Returns null when `render` draws no such line.
  */
 export function previewTimes(
@@ -362,7 +363,9 @@ export function previewTimes(
       const current = appearedAt(line, page);
       const pageTimes = renders.flatMap((other) =>
         lyricsPages(other).flatMap((candidate) =>
-          candidate === page ? [] : [pageTime(candidate)],
+          candidate === page || (page.shared && candidate.shared === page.shared)
+            ? []
+            : [pageTime(candidate)],
         ),
       );
       return {

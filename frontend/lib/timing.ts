@@ -30,6 +30,7 @@ import type { RowStart, Scene, SceneLine, ScreenKind, SyllableKind } from "./sce
 // This import must stay type-only,
 // because timedSegments imports parseLyrics from here at runtime.
 import type { TimedSegment } from "./timedSegments";
+import type { LineOrder } from "./timingsLyrics";
 
 // "mkv" also carries the vocals and the original mix as extra audio tracks.
 export const OUTPUT_FORMATS = ["mp4", "mkv"] as const;
@@ -53,6 +54,12 @@ export type RenderQuality = (typeof RENDER_QUALITIES)[number];
 export const HIGHLIGHT_MODES = ["sweep", "instant", "word-sweep", "word-instant", "none"] as const;
 export type HighlightMode = (typeof HIGHLIGHT_MODES)[number];
 export const DEFAULT_HIGHLIGHT_MODE: HighlightMode = "sweep";
+
+// How several voices share the screen: each voice in a lane of its own,
+// or the lines of every voice together, in the order of the lyrics.
+export const VOICE_LAYOUTS = ["lanes", "lyrics"] as const;
+export type VoiceLayout = (typeof VOICE_LAYOUTS)[number];
+export const DEFAULT_VOICE_LAYOUT: VoiceLayout = "lanes";
 
 // Fill covers the frame and crops what overflows. Fit shows the whole background, with bars in the
 // background color.
@@ -96,6 +103,8 @@ export interface KaraokeOptions {
   addStaggeredLines: boolean;
   // Sweep when left out.
   highlightMode?: HighlightMode;
+  // Lanes when left out. It changes nothing with a single voice.
+  voiceLayout?: VoiceLayout;
   // When this is off, every line follows the automatic rules, but the stored periods are kept.
   useStoredDisplayPeriods: boolean;
   useBackground: boolean;
@@ -151,6 +160,7 @@ export const DEFAULT_KARAOKE_OPTIONS: KaraokeOptions = {
   instrumentalThreshold: DEFAULT_INSTRUMENTAL_THRESHOLD,
   addStaggeredLines: true,
   highlightMode: DEFAULT_HIGHLIGHT_MODE,
+  voiceLayout: DEFAULT_VOICE_LAYOUT,
   useStoredDisplayPeriods: true,
   useBackground: false,
   backgroundFit: "fill",
@@ -788,13 +798,27 @@ export type LineLayout = Pick<KaraokeOptions, "verticalAlignment" | "lineSpacing
  * Get the height of a block of slots, from the top of its first slot to the bottom of the glyphs in
  * its last slot.
  */
-export function slotsHeight(slotCount: number, layout: LineLayout): number {
-  const { size } = layout.font;
-  return (slotCount - 1) * (size * layout.lineSpacing) + size * GLYPH_BLOCK_RATIO;
+export function slotsHeight(slotCount: number, fontSize: number, lineSpacing: number): number {
+  return (slotCount - 1) * (fontSize * lineSpacing) + fontSize * GLYPH_BLOCK_RATIO;
 }
 
 // The top and height of a horizontal band of the canvas, in canvas units.
 export type Lane = { top: number; height: number };
+
+// The voice of a line on a page that several voices share.
+export interface LineVoice {
+  // The voice's index among the tracks.
+  index: number;
+  options: KaraokeOptions;
+}
+
+// What a page that several voices share needs to know about the lines of every voice.
+export interface SharedPage {
+  // When the last syllable of the page ends, in any voice.
+  end: Timestamp;
+  // The font size whose rows are one slot tall.
+  slotSize: number;
+}
 
 export class LyricsScreen {
   lines: LyricsLine[];
@@ -830,6 +854,9 @@ export class LyricsScreen {
    * Null when the screen has the whole canvas.
    */
   lane: Lane | null = null;
+  // Set on a page that several voices share,
+  // whose lines are in the order of the lyrics, and not always sung in that order.
+  shared?: SharedPage;
 
   constructor(lines: LyricsLine[] = [], audioDelay = 0.0) {
     this.lines = lines;
@@ -840,15 +867,26 @@ export class LyricsScreen {
     if (this.lines.length == 0) {
       return this.startTimestamp ?? 0;
     }
-    return this.lines[this.lines.length - 1].endTimestamp;
+    return this.singEnd;
+  }
+
+  /**
+   * When the screen's earliest line starts, which can be the start of its count-in.
+   */
+  get firstTimestamp(): Timestamp {
+    return this.shared
+      ? Math.min(...this.lines.map(({ timestamp }) => timestamp))
+      : this.lines[0].timestamp;
   }
 
   get singStart(): Timestamp {
-    return this.lines[0].singTimestamp;
+    return this.shared
+      ? Math.min(...this.lines.map(({ singTimestamp }) => singTimestamp))
+      : this.lines[0].singTimestamp;
   }
 
   get singEnd(): Timestamp {
-    return this.lines[this.lines.length - 1].endTimestamp;
+    return this.shared?.end ?? this.lines[this.lines.length - 1].endTimestamp;
   }
 
   get segments(): LyricSegment[] {
@@ -876,11 +914,33 @@ export class LyricsScreen {
   }
 
   /**
+   * Get the line's index among the lines of its voice on this screen.
+   */
+  indexInVoice(lineInScreen: number): number {
+    const { voice } = this.lines[lineInScreen];
+    return this.lines.slice(0, lineInScreen).filter((line) => line.voice === voice).length;
+  }
+
+  /**
+   * Get the part of the page that the line's letters take, in slots, from the top of the capitals of
+   * its first row to the baseline of its last row.
+   */
+  lettersOf(lineInScreen: number, { lineSpacing }: LineLayout): { start: number; end: number } {
+    const { rowSlots } = this.lines[lineInScreen];
+    // With a line spacing under the baseline's height, the letters of consecutive rows overlap.
+    const underBaseline = Math.max(0, 1 - BASELINE / lineSpacing);
+    return {
+      start: this.slotOf(lineInScreen) + rowSlots * (CAPITALS_TOP / lineSpacing),
+      end: this.endSlotOf(lineInScreen) - rowSlots * underBaseline,
+    };
+  }
+
+  /**
    * Check whether the line is shown while the previous screen is still displayed.
    * A staggered screen's early lines lie in the slots the previous screen's first lines leave.
    */
-  showsEarly(lineInScreen: number): boolean {
-    return this.earlyBelow || this.endSlotOf(lineInScreen) <= this.earlySlots;
+  showsEarly(lineInScreen: number, layout: LineLayout): boolean {
+    return this.earlyBelow || this.lettersOf(lineInScreen, layout).end <= this.earlySlots;
   }
 
   /**
@@ -894,26 +954,41 @@ export class LyricsScreen {
    * The slot after the line's last row.
    */
   endSlotOf(lineInScreen: number): number {
-    return this.slotOf(lineInScreen) + this.lines[lineInScreen].rowCount;
+    return this.slotOf(lineInScreen) + this.lines[lineInScreen].slots;
+  }
+
+  /**
+   * Get the slot at the top of each of the line's rows.
+   */
+  rowSlotsOf(lineInScreen: number): number[] {
+    const { rowCount, rowSlots } = this.lines[lineInScreen];
+    return range(rowCount).map((row) => this.slotOf(lineInScreen) + row * rowSlots);
   }
 
   /**
    * Where the line is drawn, from the top of its first row to the bottom of the glyphs of its last.
    */
   getLineBounds(lineInScreen: number, layout: LineLayout): { top: number; bottom: number } {
+    const rows = this.rowSlotsOf(lineInScreen);
+    const { size } = (this.lines[lineInScreen].voice?.options ?? layout).font;
     return {
-      top: this.getLineY(this.slotOf(lineInScreen), layout),
-      bottom:
-        this.getLineY(this.endSlotOf(lineInScreen) - 1, layout) +
-        layout.font.size * GLYPH_BLOCK_RATIO,
+      top: this.getLineY(rows[0], layout),
+      bottom: this.getLineY(rows[rows.length - 1], layout) + size * GLYPH_BLOCK_RATIO,
     };
+  }
+
+  /**
+   * Get the font size whose rows are one slot tall.
+   */
+  slotSize(layout: LineLayout): number {
+    return this.shared?.slotSize ?? layout.font.size;
   }
 
   /**
    * The Y coordinate of the top of the line in the given slot.
    */
   getLineY(slot: number, layout: LineLayout): number {
-    const fontSize = layout.font.size;
+    const fontSize = this.slotSize(layout);
     const lineHeight = fontSize * layout.lineSpacing;
     // The block is normally as tall as this screen's own slots, but a staggered screen is
     // positioned as if it had the previous screen's slot count (see positionAsSlotCount).
@@ -924,14 +999,18 @@ export class LyricsScreen {
     // Centre on the glyphs rather than the slots, or the block sits half that slack too high.
     // Lanes use the same block as the screen,
     // so a voice doesn't jump when its screens start or stop overlapping another voice.
-    const blockHeight = slotsHeight(slotCount, layout);
+    const blockHeight = slotsHeight(slotCount, fontSize, layout.lineSpacing);
     let firstLineTopMargin: number;
     // When confined to a lane (overlapping another voice), center the lines within the
     // lane regardless of the global alignment, so each voice stays a contiguous block.
     if (this.lane) {
       // A block taller than its lane spills out of the lane, but stays inside the canvas, and so do
       // the lines of a screen shown below the previous one that lie past the block's last slot.
-      const drawnHeight = slotsHeight(Math.max(slotCount, this.slots), layout);
+      const drawnHeight = slotsHeight(
+        Math.max(slotCount, this.slots),
+        fontSize,
+        layout.lineSpacing,
+      );
       firstLineTopMargin = Math.max(
         0,
         Math.min(this.middle - blockHeight / 2, SUBTITLE_CANVAS.height - drawnHeight),
@@ -1002,6 +1081,7 @@ export class LyricsScreen {
     const screen = new LyricsScreen(lines, this.audioDelay);
     screen.kind = this.kind;
     screen.slotCount = this.slotCount;
+    screen.shared = this.shared && { ...this.shared, end: this.shared.end + adjustment };
     screen.startTimestamp = this.startTimestamp;
     if (isNumber(this.startTimestamp)) {
       screen.startTimestamp = this.startTimestamp + adjustment;
@@ -1012,7 +1092,7 @@ export class LyricsScreen {
   trimDisplayStart(adjustment: number): LyricsScreen {
     // Adjust the start of this screen's display by [adjustment]
     const newStartTime = this.startTimestamp ? this.startTimestamp + adjustment : adjustment;
-    const firstAnimation = this.lines[0].timestamp;
+    const firstAnimation = this.firstTimestamp;
     // The adjustment is often the gap up to the first line, which the sum can overshoot by a
     // rounding error.
     if (newStartTime > firstAnimation + 1e-9) {
@@ -1023,6 +1103,7 @@ export class LyricsScreen {
     const trimmedScreen = new LyricsScreen(this.lines, this.audioDelay);
     trimmedScreen.kind = this.kind;
     trimmedScreen.slotCount = this.slotCount;
+    trimmedScreen.shared = this.shared;
     trimmedScreen.startTimestamp = Math.min(newStartTime, firstAnimation);
     return trimmedScreen;
   }
@@ -1054,6 +1135,10 @@ export class LyricsLine {
   headIndex?: number;
   // The line's position on its page, counting spacers. Without it, the line sits at its index.
   slot?: number;
+  // How many slots each row takes. It can differ from one only on a page that several voices share.
+  rowSlots = 1;
+  // Set on a page that several voices share.
+  voice?: LineVoice;
   // An automatic bound moved to make way for another line at the same height, or for a fade.
   startMoved = false;
   endMoved = false;
@@ -1109,6 +1194,13 @@ export class LyricsLine {
     return 1 + this.segments.filter((segment) => segment.rowStart).length;
   }
 
+  /**
+   * How many slots the line takes.
+   */
+  get slots(): number {
+    return this.rowCount * this.rowSlots;
+  }
+
   addSegmentsToFront(newSegments: LyricSegment[]) {
     this.segments.unshift(...newSegments);
   }
@@ -1125,6 +1217,8 @@ export class LyricsLine {
     line.fadeOutDuration = this.fadeOutDuration;
     line.headIndex = this.headIndex;
     line.slot = this.slot;
+    line.rowSlots = this.rowSlots;
+    line.voice = this.voice;
     return line;
   }
 }
@@ -1419,9 +1513,7 @@ export function createStyledScene(renders: VoiceTrackRender[], backgroundOffset 
           ? screen.getTitleRowTops(fontSizes, options)
           : screen.lines.map((_, i) => {
               const layout = { ...options, font: { size: fontSizes[i] } };
-              return range(screen.slotOf(i), screen.endSlotOf(i)).map((slot) =>
-                screen.getLineY(slot, layout),
-              );
+              return screen.rowSlotsOf(i).map((slot) => screen.getLineY(slot, layout));
             });
       const lines = [...screen.lines];
       const thickness = screen.getSeparatorThickness(options);
@@ -1745,6 +1837,10 @@ export interface VoiceTrack {
   options: KaraokeOptions;
 }
 
+/**
+ * Write the ASS document of every voice.
+ * `order` holds the order of the voices' lines in the lyrics.
+ */
 export function createMultiVoiceAssFile(
   tracks: VoiceTrack[],
   songDuration: number,
@@ -1752,12 +1848,13 @@ export function createMultiVoiceAssFile(
   artist: string,
   fonts: FontLibrary = new FontLibrary(),
   projectSettings?: string,
+  order: LineOrder = [],
 ): string {
   if (tracks.length === 0) {
     return "";
   }
   return renderAssDocument(
-    createStyledScene(layOutVoices(tracks, songDuration, title, artist, fonts)),
+    createStyledScene(layOutVoices(tracks, songDuration, title, artist, fonts, order)),
     fonts,
     projectSettings,
   );

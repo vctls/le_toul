@@ -204,6 +204,18 @@ describe("parseSettingsYaml", () => {
     ]);
   });
 
+  test("reads the voice layout, and skips one it doesn't know", () => {
+    const parsed = parseSettingsYaml("videoOptions:\n  voiceLayout: Lyrics\n");
+    expect(parsed.videoOptions.voiceLayout).toBe("lyrics");
+    expect(parsed.warnings).toEqual([]);
+
+    const unknown = parseSettingsYaml("videoOptions:\n  voiceLayout: columns\n");
+    expect(unknown.videoOptions).not.toHaveProperty("voiceLayout");
+    expect(unknown.warnings).toEqual([
+      'videoOptions.voiceLayout: expected lanes or lyrics, ignoring "columns"',
+    ]);
+  });
+
   test("skips a negative instrumental threshold", () => {
     const parsed = parseSettingsYaml("videoOptions:\n  instrumentalThreshold: -1\n");
     expect(parsed.videoOptions.instrumentalThreshold).toBeUndefined();
@@ -544,6 +556,7 @@ describe("serializeSubtitleSettings", () => {
       countInText: "",
       instrumentalThreshold: 5.6,
       highlightMode: "word-sweep",
+      voiceLayout: "lyrics",
       verticalAlignment: VerticalAlignment.Middle,
       useBackground: false,
       backgroundFit: "fill",
@@ -587,6 +600,7 @@ describe("serializeSubtitleSettings", () => {
         countInMode: "line",
         countInText: "",
         highlightMode: "word-sweep",
+        voiceLayout: "lyrics",
         instrumentalThreshold: 5.6,
       },
     });
@@ -597,6 +611,7 @@ describe("serializeSubtitleSettings", () => {
       countInMode: "line",
       countInText: "",
       highlightMode: "word-sweep",
+      voiceLayout: "lyrics",
       instrumentalThreshold: 5.6,
     });
   });

@@ -7,6 +7,7 @@ import {
   DEFAULT_HIGHLIGHT_MODE,
   DEFAULT_RENDER_QUALITY,
   DEFAULT_RESOLUTION,
+  DEFAULT_VOICE_LAYOUT,
   FrameRate,
   HighlightMode,
   KaraokeOptions,
@@ -14,6 +15,7 @@ import {
   RenderQuality,
   Resolution,
   VerticalAlignment,
+  VoiceLayout,
 } from "@/lib/timing";
 import { useMediaStore } from "./media";
 import { NO_VOCALS_SEPARATOR_MODEL, BACKING_VOCALS_SEPARATOR_MODEL } from "@/lib/separationModels";
@@ -200,6 +202,7 @@ export type VideoSettings = {
   instrumentalThreshold: number;
   addStaggeredLines: boolean;
   highlightMode: HighlightMode;
+  voiceLayout: VoiceLayout;
   useStoredDisplayPeriods: boolean;
   // Play the original song instead of the backing track between sung parts.
   restoreGaps: boolean;
@@ -274,6 +277,7 @@ const DEFAULT_SETTINGS: VideoSettings = {
   instrumentalThreshold: DEFAULT_INSTRUMENTAL_THRESHOLD,
   addStaggeredLines: true,
   highlightMode: DEFAULT_HIGHLIGHT_MODE,
+  voiceLayout: DEFAULT_VOICE_LAYOUT,
   useStoredDisplayPeriods: true,
   restoreGaps: false,
   gapPreRoll: DEFAULT_GAP_PRE_ROLL,
@@ -322,6 +326,7 @@ const STYLING_SETTINGS = [
   "shadowX",
   "shadowY",
   "verticalAlignment",
+  "voiceLayout",
   "lineSpacing",
   "topMargin",
   "titleStyle",

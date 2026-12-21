@@ -48,6 +48,7 @@ export function rowBudget(options: KaraokeOptions): number {
 /**
  * Break every line of the lyrics and title screens into rows,
  * and move the lines below a line with several rows down by its extra rows.
+ * A line of a page that several voices share is measured in its own voice's options.
  * `titleOptions` holds the options of each line of the title screen.
  */
 export function wrapScreens(
@@ -60,14 +61,17 @@ export function wrapScreens(
     const slots = screen.slots;
     let extraRows = 0;
     screen.lines.forEach((line, i) => {
+      const lineOptions =
+        screen.kind === "title" ? titleOptions[i] : (line.voice?.options ?? options);
       // The first row leaves room for the count-in mark the line may get once rows are chosen.
       const reserved =
-        screen.kind === "lyrics" && mayGetOverlappingCountIn(line, i, options)
-          ? overlappingCountInText(options)
+        screen.kind === "lyrics" &&
+        mayGetOverlappingCountIn(line, screen.indexInVoice(i), lineOptions)
+          ? overlappingCountInText(lineOptions)
           : "";
-      wrapLine(line, screen.kind === "title" ? titleOptions[i] : options, fonts, reserved);
+      wrapLine(line, lineOptions, fonts, reserved);
       line.slot = screen.slotOf(i) + extraRows;
-      extraRows += line.rowCount - 1;
+      extraRows += (line.rowCount - 1) * line.rowSlots;
     });
     screen.slotCount = slots + extraRows;
   }

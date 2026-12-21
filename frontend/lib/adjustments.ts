@@ -290,6 +290,22 @@ export function addOverlappingCountIns(
 }
 
 /**
+ * Remove each count-in mark that starts before its line is shown,
+ * on the pages that several voices share.
+ * There, a voice's count-in can start while another voice still sings in the line's place.
+ */
+export function dropHiddenCountIns(screens: LyricsScreen[], options: KaraokeOptions): void {
+  for (const screen of screens.filter(({ shared }) => shared)) {
+    for (const line of screen.lines) {
+      const earliest = countInEarliestStart(line, screen, options);
+      line.segments = line.segments.filter(
+        ({ countIn, timestamp }) => !countIn || timestamp >= earliest,
+      );
+    }
+  }
+}
+
+/**
  * Check whether the line's stored display start replaces its automatic one.
  */
 export function hasStoredStart(line: LyricsLine, options: KaraokeOptions): boolean {
@@ -336,7 +352,7 @@ export function deferScreenStarts(
 
 function getIntroLength(screens: LyricsScreen[]): number {
   // Get the length of the song intro
-  return screens[0].lines[0].timestamp;
+  return screens[0].firstTimestamp;
 }
 
 export function trimStart(screens: LyricsScreen[], adjustment: number): LyricsScreen[] {
@@ -390,7 +406,7 @@ export function addIntroInstrumentalScreen(
   if (first?.kind !== "lyrics") {
     return screens;
   }
-  const end = first.segments[0].timestamp;
+  const end = first.firstTimestamp;
   if (end - start < options.instrumentalThreshold) {
     return screens;
   }
@@ -411,7 +427,7 @@ export function addInstrumentalScreens(
   // We need to use actual segment times, not calculated screen start/end times
   const currentScreen = screens[1];
   const prevScreenEnd = screens[0].endTimestamp;
-  const screenStart = currentScreen.segments[0].timestamp;
+  const screenStart = currentScreen.firstTimestamp;
   const screenGap = screenStart - prevScreenEnd;
   if (screenGap < options.instrumentalThreshold) {
     return [screens[0]].concat(addInstrumentalScreens(screens.slice(1), options));

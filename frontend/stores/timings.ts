@@ -40,6 +40,7 @@ import { applyVoiceStyle } from "@/lib/voiceStyle";
 import { VideoSettings } from "./settings";
 import { VoiceId, DEFAULT_VOICE_ID, parseAnnotatedLyrics } from "@/lib/voices";
 import { loadJsonFromStorage } from "@/lib/persistence";
+import { LineOrder, lyricsOrder } from "@/lib/timingsLyrics";
 import { writeTimingsText } from "@/lib/timingsText";
 import { PendingSync, SyncResult, withSyncResult } from "@/lib/alignment";
 import { createLayoutProbe, LayoutProbeDocument } from "@/lib/effects/layoutProbe";
@@ -412,6 +413,13 @@ export const useTimingsStore = defineStore("timings", {
     },
 
     /**
+     * The order of every voice's lines in the lyrics.
+     */
+    lineOrder(): LineOrder {
+      return lyricsOrder(useLyricsStore().lyricText);
+    },
+
+    /**
      * Each timed voice with the segments and styled options the video renders it with.
      */
     voiceTracks() {
@@ -448,6 +456,7 @@ export const useTimingsStore = defineStore("timings", {
             mediaStore.songArtist ?? "",
             settingsStore.fonts,
             settingsStore.subtitleSettings,
+            this.lineOrder,
           );
         } catch (e) {
           console.error("Failed to create multi-voice subtitles", e);
@@ -469,6 +478,7 @@ export const useTimingsStore = defineStore("timings", {
             mediaStore.songArtist ?? "",
             settingsStore.fonts,
             mediaStore.backgroundVideoOffset,
+            this.lineOrder,
           );
         } catch (e) {
           console.error("Failed to create the layout probe", e);
@@ -528,6 +538,7 @@ export const useTimingsStore = defineStore("timings", {
           mediaStore.songTitle ?? "",
           mediaStore.songArtist ?? "",
           useSettingsStore().fonts,
+          this.lineOrder,
         );
         return songOffset(primary);
       } catch (e) {
@@ -554,6 +565,7 @@ export const useTimingsStore = defineStore("timings", {
               mediaStore.songTitle ?? "",
               mediaStore.songArtist ?? "",
               useSettingsStore().fonts,
+              this.lineOrder,
             ),
           );
         } catch (e) {
@@ -586,6 +598,7 @@ export const useTimingsStore = defineStore("timings", {
           mediaStore.songTitle ?? "",
           mediaStore.songArtist ?? "",
           useSettingsStore().fonts,
+          this.lineOrder,
         );
         return titleFrameTime(primary);
       } catch (e) {
@@ -606,6 +619,7 @@ export const useTimingsStore = defineStore("timings", {
           mediaStore.songTitle ?? "",
           mediaStore.songArtist ?? "",
           useSettingsStore().fonts,
+          this.lineOrder,
         );
         return placements[this.activeVoice] ?? new Map();
       } catch (e) {

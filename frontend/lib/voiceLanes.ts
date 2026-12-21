@@ -51,7 +51,7 @@ export interface LaneUnit {
  */
 function blockHeight(screen: LyricsScreen, options: KaraokeOptions): number {
   const past = Math.max(0, screen.slots - (screen.positionAsSlotCount ?? screen.slots));
-  return slotsHeight(screen.slots + past, options);
+  return slotsHeight(screen.slots + past, options.font.size, options.lineSpacing);
 }
 
 /**

@@ -48,6 +48,7 @@ import { previewFontUrls } from "@/lib/rendererFonts";
 import { NO_DELAY, TimeMap } from "@/lib/scene";
 import { songOffset } from "@/lib/screenSlots";
 import { fromLyric } from "@/lib/timedSegments";
+import { lyricsOrder } from "@/lib/timingsLyrics";
 import { VoiceTrackRender, createStyledScene, renderAssDocument } from "@/lib/timing";
 import { layOutVoices } from "@/lib/subtitleLayout";
 import { applyVoiceStyle } from "@/lib/voiceStyle";
@@ -231,6 +232,7 @@ export default defineComponent({
           source.title,
           source.artist,
           source.fontLibrary,
+          lyricsOrder(source.lyricText),
         );
         this.layout = {
           lines,

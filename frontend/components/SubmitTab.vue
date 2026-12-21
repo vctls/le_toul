@@ -703,6 +703,34 @@
               Bottom
             </b-radio-button>
           </b-field>
+          <b-field v-if="voices.length > 1" horizontal>
+            <template #label>
+              Voice Layout
+              <viewport-tooltip
+                wide
+                label="Lanes give each voice its own part of the screen while two voices are shown together. Lyrics Order shows the lines of every voice together, in the order of the lyrics."
+              >
+                <b-icon size="is-small" icon="circle-question"></b-icon>
+              </viewport-tooltip>
+            </template>
+            <b-radio-button
+              id="submit-voice-layout-lanes"
+              v-model="videoOptions.voiceLayout"
+              native-value="lanes"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Lanes</span>
+            </b-radio-button>
+
+            <b-radio-button
+              id="submit-voice-layout-lyrics"
+              v-model="videoOptions.voiceLayout"
+              native-value="lyrics"
+              type="is-primary is-light is-outlined"
+            >
+              <span>Lyrics Order</span>
+            </b-radio-button>
+          </b-field>
           <b-field v-if="advancedStore.isAdvanced" horizontal>
             <template #label>
               Line Spacing

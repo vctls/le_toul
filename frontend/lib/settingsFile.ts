@@ -24,6 +24,8 @@ import {
   Resolution,
   RESOLUTIONS,
   VerticalAlignment,
+  VoiceLayout,
+  VOICE_LAYOUTS,
 } from "@/lib/timing";
 import {
   VoiceStyleOverride,
@@ -145,7 +147,8 @@ const VIDEO_OPTIONS_OUTSIDE_SUBTITLES = [
 // a count-in, a staggered line or an instrumental screen only appears where a gap earns one,
 // the top margin only counts when the lyrics are aligned to the top,
 // the title separator only appears between a title and an artist,
-// and a sweep by word reads back like a sweep by syllable.
+// a sweep by word reads back like a sweep by syllable,
+// and the voice layout only counts with several voices.
 // The ASS import keeps them only where they reproduce the file.
 export const SUBTITLE_HINT_OPTIONS = [
   "addTitleScreen",
@@ -159,6 +162,7 @@ export const SUBTITLE_HINT_OPTIONS = [
   "countInDuration",
   "addStaggeredLines",
   "highlightMode",
+  "voiceLayout",
   "topMargin",
   "instrumentalThreshold",
 ] as const;
@@ -290,6 +294,7 @@ const KNOWN_VIDEO_OPTIONS = [
   "countInText",
   "instrumentalThreshold",
   "highlightMode",
+  "voiceLayout",
   "outputFormat",
   "backgroundFit",
   "resolution",
@@ -494,6 +499,23 @@ function readHighlightMode(
     return undefined;
   }
   return normalized as HighlightMode;
+}
+
+function readVoiceLayout(
+  value: unknown,
+  path: string,
+  warnings: string[],
+): VoiceLayout | undefined {
+  const name = readString(value, path, warnings);
+  if (name === undefined) return undefined;
+  const normalized = name.trim().toLowerCase();
+  if (!VOICE_LAYOUTS.some((layout) => layout === normalized)) {
+    warnings.push(
+      `${path}: expected ${VOICE_LAYOUTS.join(" or ")}, ignoring ${JSON.stringify(value)}`,
+    );
+    return undefined;
+  }
+  return normalized as VoiceLayout;
 }
 
 function readBackgroundFit(
@@ -713,6 +735,9 @@ function parseVideoOptions(raw: unknown, warnings: string[]): Partial<VideoSetti
 
   const highlight = readHighlightMode(raw.highlightMode, "videoOptions.highlightMode", warnings);
   if (highlight !== undefined) options.highlightMode = highlight;
+
+  const voiceLayout = readVoiceLayout(raw.voiceLayout, "videoOptions.voiceLayout", warnings);
+  if (voiceLayout !== undefined) options.voiceLayout = voiceLayout;
 
   const alignment = readAlignment(
     raw.verticalAlignment,

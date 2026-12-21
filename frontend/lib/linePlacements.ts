@@ -2,6 +2,7 @@ import { VoiceTrack } from "./timing";
 import { layOutVoices } from "./subtitleLayout";
 import { separableNeighbours, slotLines, songOffset } from "./screenSlots";
 import { FontLibrary } from "./textWidth";
+import type { LineOrder } from "./timingsLyrics";
 
 export { sameHeight } from "./screenSlots";
 
@@ -32,8 +33,9 @@ export function placeLines(
   title: string,
   artist: string,
   fonts: FontLibrary = new FontLibrary(),
+  order: LineOrder = [],
 ): Record<string, Map<number, LinePlacement>> {
-  const renders = layOutVoices(tracks, songDuration, title, artist, fonts);
+  const renders = layOutVoices(tracks, songDuration, title, artist, fonts, order);
   const offsets = renders.map(songOffset);
   const lines = slotLines(renders);
   const shown = lines.map(({ line, screen }) => ({

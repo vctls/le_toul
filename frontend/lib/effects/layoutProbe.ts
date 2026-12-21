@@ -4,6 +4,7 @@ import { memoize } from "lodash-es";
 import { SUBTITLE_CANVAS } from "@/constants";
 import type { Scene } from "@/lib/scene";
 import { FontLibrary } from "@/lib/textWidth";
+import type { LineOrder } from "@/lib/timingsLyrics";
 import type { Box } from ".";
 import { SpriteDocument, spriteDocument } from "./spriteDocument";
 import {
@@ -123,6 +124,7 @@ function withoutShadow(style: SceneStyle): SceneStyle {
  * Create the probe and reference documents for the subtitles of these voices.
  * Both leave out fades, outlines and shadows, assuming that libass moves no glyph for them.
  * `backgroundOffset` only affects the scene's time map.
+ * `order` holds the order of the voices' lines in the lyrics.
  */
 export function createLayoutProbe(
   tracks: VoiceTrack[],
@@ -131,12 +133,13 @@ export function createLayoutProbe(
   artist: string,
   fonts: FontLibrary = new FontLibrary(),
   backgroundOffset = 0,
+  order: LineOrder = [],
 ): LayoutProbeDocument | null {
   if (tracks.length === 0) {
     return null;
   }
   const styled = createStyledScene(
-    layOutVoices(tracks, songDuration, title, artist, fonts),
+    layOutVoices(tracks, songDuration, title, artist, fonts, order),
     backgroundOffset,
   );
   const { scene } = styled;
